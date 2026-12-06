@@ -1,8 +1,8 @@
 # Yubi VoiceGuard — Final Engineering Gap-Closure Audit
 
-**Audit Timestamp:** 2026-12-06 13:51 IST (Target Cutoff: 17:00 IST)  
-**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Codebase Commit: `e3e2cd0f10b687afcbb8c499674986a7a3395fee`, `origin/main` `HEAD`: `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`)  
-**Repository State:** Verified codebase and `SUBMISSION.md` are pushed to `origin/main` (documentation consistency updates generated separately pending approval).
+**Audit Timestamp:** 2026-12-06 14:06 IST (Target Cutoff: 17:00 IST)  
+**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Codebase Commit: `e3e2cd0f10b687afcbb8c499674986a7a3395fee`)  
+**Repository State:** Verified codebase (`e3e2cd0`) and `SUBMISSION.md` (`e52d2d8`) are committed on `main`; subsequent documentation-only commits update markdown audits without altering application code.
 
 ---
 
@@ -23,12 +23,12 @@
 | **P2** | Audit data integrity | **COMPLETE** | Added `_sanitize_evaluation_for_storage()` in `db.py`; verified zero raw PAN/Aadhaar/OTP in `conversations.result_json`, `conversation_findings`, `verification_logs`, and `audit_trail`. |
 | **P2** | Critical severity non-downgrade | **COMPLETE** | Verified `apply_non_downgrade_guard` blocks optional advisory downgrades (`downgrade_prevented=True`) in unit & adversarial tests. |
 | **P3** | Concurrent HTTP workload & SQLite contention benchmarks | **COMPLETE** | Added `scripts/benchmark_concurrent.py` against live `uvicorn`; measured `1`/`8`/`16`/`32` worker throughput, P50/P95/P99, `0.0%` errors, and `16`-writer unique contention (`387.1 conv/s`). |
-| **P3** | Documented 100,000 daily calls workload assumptions | **COMPLETE** | Documented in `SUBMISSION.md` (`100k calls × 6 turns = 600k turns/day`; `11h` RBI window = `15.2 turns/s` avg, `~76 turns/s` at 5× peak; `10×` = `~758 turns/s` peak). |
-| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math, verified all 8 sections + mandatory AI Audit Log at **`741` words** (`< 800` limit). |
+| **P3** | Sustained 100,000-calls/day multi-hour soak test | **PARTIAL** | Short concurrent bursts (`n=200`, `n=100`, `32`-thread race) ran; sustained 100k-call multi-hour soak test was not run. Workload assumptions are documented in `SUBMISSION.md`. |
+| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math, verified all 8 sections + mandatory AI Audit Log at **`743` words** (`< 800` limit). |
 | **P5** | Redesigned Dark Enterprise dashboard & tests | **COMPLETE** | Configured `.streamlit/config.toml`, upgraded `app_ui.py` (4 live KPI cards, 4 ECharts charts, monitoring table with `ButtonColumn` dialog, color-coded simulator), passed `AppTest` + Agent API (`ready`, `20` actions, zero warnings). Visual pixel inspection in Chrome remains unverified locally (`DevToolsActivePort` not active). |
 | **P6** | Repo structure, README, Dockerfile, `.gitignore`, secrets | **COMPLETE** | Matches `src/` + `tests/` + `README.md` + `SUBMISSION.md` + `Dockerfile`; secret scan found `No secrets found`; `.gitignore` excludes `.venv/`, `*.db`, `.env`, `.agents/`, `.claude/`. |
 | **P6** | Docker build/run local verification | **PARTIAL** | `Dockerfile` & `docker-compose.yml` updated for `.streamlit/`, `src/`, `scripts/`, `policies.json`; unexecuted locally because `docker` is not installed. |
-| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `e3e2cd0f10b687afcbb8c499674986a7a3395fee`; `SUBMISSION.md` references `e3e2cd0f10b687afcbb8c499674986a7a3395fee` in `origin/main` commit `e52d2d8d2211a7ad991282b0c900b05fe8ad4590` (pending optional doc-consistency commit). |
+| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `e3e2cd0f10b687afcbb8c499674986a7a3395fee`; `SUBMISSION.md` references `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (committed in `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`); use `git rev-parse HEAD` for the live `main` tip. |
 
 ---
 
@@ -59,13 +59,13 @@ Measured against live `uvicorn` (`127.0.0.1:8016`) + WAL-mode SQLite:
 
 ## Remaining Blockers / Caveats
 
-1. **Docker & Python 3.12 local verification:** Cannot run `docker build` / `docker compose up` locally (`docker` CLI absent); Python `3.12` binary is not installed locally (running `3.14.7`).
-2. **Documentation consistency update pending approval:** Reconciled documentation updates (`README.md`, `PROJECT_HANDOVER.md`, `FINAL_AUDIT.md`, `FINAL_REPOSITORY_CHECK.md`) await user approval before committing/pushing.
+1. **Docker & Python 3.12 local verification (`PARTIAL`):** Cannot run `docker build` / `docker compose up` locally (`docker` CLI absent); Python `3.12` binary is not installed locally (running `3.14.7`).
+2. **Sustained 100,000-calls/day load testing (`PARTIAL`):** Short concurrent HTTP & SQLite contention benchmarks ran; multi-hour 100k-call soak testing was not run.
 
 ---
 
 ## Exact Final Submission Checklist
 
 1. Confirm candidate identity fields in `SUBMISSION.md` (`Abhishek Ranjan`, `VIT_VELLORE | 23BCE0178`, `https://github.com/Abhiishek9798/yubi-voiceguard`).
-2. Approve committing & pushing the reconciled documentation updates (`README.md`, `PROJECT_HANDOVER.md`, `FINAL_AUDIT.md`, `FINAL_REPOSITORY_CHECK.md`) — keeping `VIT X Yubi Assignment  (1).pdf` untracked.
-3. Submit `https://github.com/Abhiishek9798/yubi-voiceguard` + final `git rev-parse HEAD` to the Yubi campus coordinator before **5:00 PM IST**.
+2. Keep `VIT X Yubi Assignment  (1).pdf` untracked locally.
+3. Submit `https://github.com/Abhiishek9798/yubi-voiceguard` + `git rev-parse HEAD` (or verified codebase SHA `e3e2cd0f10b687afcbb8c499674986a7a3395fee` per submission form prompt) to the Yubi campus coordinator before **5:00 PM IST**.
