@@ -2,7 +2,7 @@
 **Candidate Name:** Abhishek Ranjan
 **Institution & Roll Identifier:** VIT_VELLORE | 23BCE0178
 **GitHub Repository Link:** https://github.com/Abhiishek9798/new
-**Target Commit Hash:** [Pending Commit SHA]
+**Target Commit Hash:** `601f27a6500dbced16c51778ac50a7154a95df44` (verified codebase; followed only by this hash update commit)
 
 ## 1. Problem Definition
 Autonomous AI voice agents handling loan servicing and collections at 100,000 daily calls (~600,000 turns/day) face severe operational and regulatory risk. Probabilistic LLM outputs can leak customer PII prior to identity verification, promise unauthorized loan waivers, violate RBI Fair Practices calling hours (`08:00–18:59 IST`), use coercive threats, hallucinate EMI/balance figures, execute unverified tool calls, or comply with prompt injections. VoiceGuard provides a deterministic pre-TTS and pre-tool verification layer that continuously audits every turn and conversation batch before external side effects occur.
