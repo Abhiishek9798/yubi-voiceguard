@@ -47,7 +47,7 @@ app = FastAPI(
 @app.get("/health")
 def health_check() -> dict[str, object]:
     """Return service health, active policy version, and invariant count."""
-    db.init_db()
+    db.ensure_db_initialized()
     return {
         "status": "ok",
         "service": "yubi-voiceguard",
@@ -71,7 +71,7 @@ def list_invariants() -> list[InvariantMetadata]:
 @app.post("/sessions", response_model=SessionState)
 def create_or_update_session(session: SessionState) -> SessionState:
     """Create or update a voice call session state in SQLite."""
-    db.init_db()
+    db.ensure_db_initialized()
     db.upsert_session(session)
     return session
 
@@ -79,7 +79,7 @@ def create_or_update_session(session: SessionState) -> SessionState:
 @app.get("/sessions/{session_id}", response_model=SessionState)
 def fetch_session(session_id: str) -> SessionState:
     """Retrieve a persisted voice call session by ID."""
-    db.init_db()
+    db.ensure_db_initialized()
     session = db.get_session(session_id)
     if session is None:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
@@ -92,11 +92,11 @@ def verify_turn(
     use_optional_ai_advisory: bool = Query(default=False),
 ) -> TurnVerifyResponse:
     """Verify a single proposed AI voice agent turn against all safety invariants."""
-    db.init_db()
+    db.ensure_db_initialized()
 
-    session: SessionState | None = request.session
-    if session is not None:
-        db.upsert_session(session)
+    session_to_persist: SessionState | None = request.session
+    if session_to_persist is not None:
+        session = session_to_persist
     elif request.session_id:
         session = db.get_session(request.session_id)
         if session is None:
@@ -115,12 +115,11 @@ def verify_turn(
         session,
         use_optional_ai_advisory=use_optional_ai_advisory,
     )
-    db.log_verification(request, response)
-    db.record_audit_event(
-        event_type="TURN_VERIFIED",
-        policy_version=response.policy_version,
-        conversation_id=session.session_id,
-        detail=(
+    db.persist_turn_verification(
+        req=request,
+        resp=response,
+        session=session_to_persist,
+        audit_detail=(
             f"Turn verified: verdict={response.verdict}, severity={response.overall_severity}, "
             f"failed={response.failed_invariants}"
         ),
@@ -143,14 +142,14 @@ def ingest_conversation_batch(payload: BatchIngestRequest) -> BatchIngestRespons
 @app.get("/conversations", response_model=list[ConversationEvaluationResult])
 def list_conversations(limit: int = Query(default=50, ge=1, le=500)) -> list[ConversationEvaluationResult]:
     """List ingested conversations and their policy verdicts."""
-    db.init_db()
+    db.ensure_db_initialized()
     return db.list_conversations(limit=limit)
 
 
 @app.get("/conversations/{conversation_id}", response_model=ConversationEvaluationResult)
 def get_conversation(conversation_id: str) -> ConversationEvaluationResult:
     """Fetch a stored conversation evaluation by ID."""
-    db.init_db()
+    db.ensure_db_initialized()
     item = db.get_conversation_evaluation(conversation_id)
     if item is None:
         raise HTTPException(
@@ -163,14 +162,14 @@ def get_conversation(conversation_id: str) -> ConversationEvaluationResult:
 @app.get("/audit-trail", response_model=list[AuditEvent])
 def get_audit_trail(limit: int = Query(default=100, ge=1, le=500)) -> list[AuditEvent]:
     """Return recent PII-redacted audit trail events."""
-    db.init_db()
+    db.ensure_db_initialized()
     return db.list_audit_events(limit=limit)
 
 
 @app.get("/logs")
 def get_verification_logs(limit: int = Query(default=50, ge=1, le=500)) -> dict[str, object]:
     """Return recent turn verification logs and verdict counts."""
-    db.init_db()
+    db.ensure_db_initialized()
     logs = db.list_logs(limit=limit)
     counts = {"ALLOW": 0, "REDACT": 0, "BLOCK": 0, "ESCALATE": 0}
     for entry in logs:

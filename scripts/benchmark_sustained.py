@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 import sqlite3
@@ -7,6 +8,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -47,7 +49,18 @@ def run_paced_stage(
         p["session"] = scn.session.model_dump()
         payloads.append(p)
 
-    thread_local_session = requests.Session()
+    local_state = threading.local()
+    sessions: list[requests.Session] = []
+    sessions_lock = threading.Lock()
+
+    def get_session() -> requests.Session:
+        sess = getattr(local_state, "session", None)
+        if sess is None:
+            sess = requests.Session()
+            local_state.session = sess
+            with sessions_lock:
+                sessions.append(sess)
+        return sess
 
     def send_at(item: tuple[int, dict]) -> tuple[bool, float]:
         idx, payload = item
@@ -57,7 +70,7 @@ def run_paced_stage(
             time.sleep(target_time - now)
         t_req = time.perf_counter_ns()
         try:
-            r = requests.post(f"{base_url}/verify/turn", json=payload, timeout=10.0)
+            r = get_session().post(f"{base_url}/verify/turn", json=payload, timeout=10.0)
             elapsed_ms = (time.perf_counter_ns() - t_req) / 1_000_000
             return r.status_code == 200, elapsed_ms
         except requests.RequestException:
@@ -65,10 +78,13 @@ def run_paced_stage(
             return False, elapsed_ms
 
     start_wall = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        outcomes = list(pool.map(send_at, enumerate(payloads)))
-    actual_duration_s = time.perf_counter() - start_wall
-    thread_local_session.close()
+    try:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            outcomes = list(pool.map(send_at, enumerate(payloads)))
+        actual_duration_s = time.perf_counter() - start_wall
+    finally:
+        for sess in sessions:
+            sess.close()
 
     errors = sum(1 for ok, _ in outcomes if not ok)
     latencies = [lat for _, lat in outcomes]
@@ -91,7 +107,16 @@ def run_paced_stage(
     }
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Rate-paced sustained load benchmark for Yubi VoiceGuard.")
+    parser.add_argument("--avg-seconds", type=int, default=20, help="Duration in seconds for 15 turns/s average load.")
+    parser.add_argument("--peak-seconds", type=int, default=20, help="Duration in seconds for 76 turns/s 5x peak load.")
+    parser.add_argument("--burst-seconds", type=int, default=10, help="Duration in seconds for 152 turns/s 10x spike load.")
+    return parser.parse_args()
+
+
 def main() -> None:
+    args = parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         db_path = os.path.join(tmp, "sustained_bench.db")
         env = os.environ.copy()
@@ -128,27 +153,39 @@ def main() -> None:
                 except requests.RequestException:
                     time.sleep(0.2)
             if not ready:
-                err = proc.stderr.read().decode() if proc.stderr else ""
+                if proc.poll() is None:
+                    proc.terminate()
+                _, stderr_bytes = proc.communicate(timeout=2)
+                err = stderr_bytes.decode() if stderr_bytes else ""
                 raise RuntimeError(f"uvicorn failed to start: {err}")
 
             base_url = "http://127.0.0.1:8017"
 
-            # Stage 1: Sustained average 100k/day rate (15 turns/s over 20s = 300 turns)
+            # Stage 1: Sustained average 100k/day rate (15 turns/s)
             avg_stats = run_paced_stage(
                 base_url,
                 label="Sustained Avg (15 turns/s)",
                 target_rps=15.0,
-                duration_s=20,
+                duration_s=args.avg_seconds,
                 max_workers=8,
             )
 
-            # Stage 2: Sustained 5x peak burst rate (76 turns/s over 20s = 1,520 turns)
+            # Stage 2: Sustained 5x peak burst rate (76 turns/s)
             peak_stats = run_paced_stage(
                 base_url,
                 label="Sustained 5x Peak (76 turns/s)",
                 target_rps=76.0,
-                duration_s=20,
+                duration_s=args.peak_seconds,
                 max_workers=24,
+            )
+
+            # Stage 3: Sustained 10x spike burst rate (152 turns/s)
+            burst_stats = run_paced_stage(
+                base_url,
+                label="Sustained 10x Spike (152 turns/s)",
+                target_rps=152.0,
+                duration_s=args.burst_seconds,
+                max_workers=32,
             )
 
             # Stage 3: Interleaved conversation ingestion + duplicate checks
@@ -182,12 +219,17 @@ def main() -> None:
             ).fetchone()[0]
             conn.close()
 
-            expected_turn_logs = avg_stats["n"] + peak_stats["n"] + conv_turns_ingested
+            expected_turn_logs = (
+                avg_stats["n"] + peak_stats["n"] + burst_stats["n"] + conv_turns_ingested
+            )
             print(
                 f"[DB Consistency] integrity={integrity} expected_turn_logs={expected_turn_logs} "
                 f"actual_turn_logs={turn_logs_count} unique_conversations={conv_count} "
                 f"dup_skipped={dup_skipped}/10 conv_errors={conv_errors} raw_pii_leaks={raw_pii_hits}"
             )
+            assert avg_stats["errors"] == 0
+            assert peak_stats["errors"] == 0
+            assert burst_stats["errors"] == 0
             assert integrity == "ok"
             assert turn_logs_count == expected_turn_logs
             assert conv_count == 50

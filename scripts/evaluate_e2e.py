@@ -103,7 +103,10 @@ def main() -> None:
                     time.sleep(0.2)
 
             if not ready:
-                stderr_out = api_proc.stderr.read().decode() if api_proc.stderr else ""
+                if api_proc.poll() is None:
+                    api_proc.terminate()
+                _, stderr_bytes = api_proc.communicate(timeout=2)
+                stderr_out = stderr_bytes.decode() if stderr_bytes else ""
                 raise RuntimeError(f"FastAPI server failed to start: {stderr_out}")
 
             _run_checks_via_http("http://127.0.0.1:8015")

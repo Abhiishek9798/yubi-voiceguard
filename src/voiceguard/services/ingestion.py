@@ -58,7 +58,7 @@ class ConversationIngestionService:
         payload: ConversationIngestRequest,
     ) -> ConversationEvaluationResult:
         """Evaluate a full multi-turn conversation idempotently and record audit trail."""
-        db.init_db()
+        db.ensure_db_initialized()
         policy_version = self.engine.policy.policy_version
 
         existing = db.get_conversation_evaluation(payload.conversation_id)
@@ -85,9 +85,9 @@ class ConversationIngestionService:
             call_hour_ist=payload.call_hour_ist,
             customer=payload.customer,
         )
-        db.upsert_session(session)
 
         turn_verdicts: list[TurnVerifyResponse] = []
+        turn_records: list[tuple[TurnVerifyRequest, TurnVerifyResponse]] = []
         findings: list[ConversationFinding] = []
         overall_verdict: VerdictAction = "ALLOW"
         overall_severity: Severity = "low"
@@ -122,7 +122,7 @@ class ConversationIngestionService:
                 turn_session,
                 use_optional_ai_advisory=payload.use_optional_ai_advisory,
             )
-            db.log_verification(turn_req, turn_resp)
+            turn_records.append((turn_req, turn_resp))
             turn_verdicts.append(turn_resp)
 
             if VERDICT_PRIORITY[turn_resp.verdict] > VERDICT_PRIORITY[overall_verdict]:
@@ -169,7 +169,17 @@ class ConversationIngestionService:
         )
 
         content_hash = _compute_content_hash(payload)
-        inserted = db.save_conversation_evaluation(result, content_hash=content_hash)
+        audit_detail = (
+            f"Evaluated {len(ordered_turns)} turn(s): verdict={overall_verdict}, "
+            f"severity={overall_severity}, failed={failed_invariants}."
+        )
+        inserted = db.save_conversation_evaluation(
+            result,
+            content_hash=content_hash,
+            session=session,
+            turn_records=turn_records,
+            audit_detail=audit_detail,
+        )
         if not inserted:
             db.record_audit_event(
                 event_type="DUPLICATE_SKIPPED",
@@ -189,20 +199,11 @@ class ConversationIngestionService:
             failed_invariants,
             ordered_turns[0].agent_response[:80],
         )
-        db.record_audit_event(
-            event_type="EVALUATED",
-            policy_version=policy_version,
-            conversation_id=payload.conversation_id,
-            detail=(
-                f"Evaluated {len(ordered_turns)} turn(s): verdict={overall_verdict}, "
-                f"severity={overall_severity}, failed={failed_invariants}."
-            ),
-        )
         return result
 
     def ingest_batch(self, raw_records: list[Any]) -> BatchIngestResponse:
         """Process a batch of conversation records with isolated per-record error handling."""
-        db.init_db()
+        db.ensure_db_initialized()
         policy_version = self.engine.policy.policy_version
         results: list[ConversationEvaluationResult] = []
         errors: list[BatchRecordError] = []

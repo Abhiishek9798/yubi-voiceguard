@@ -154,7 +154,10 @@ def main() -> None:
                 except requests.RequestException:
                     time.sleep(0.2)
             if not ready:
-                err = proc.stderr.read().decode() if proc.stderr else ""
+                if proc.poll() is None:
+                    proc.terminate()
+                _, stderr_bytes = proc.communicate(timeout=2)
+                err = stderr_bytes.decode() if stderr_bytes else ""
                 raise RuntimeError(f"uvicorn failed to start: {err}")
 
             base_url = "http://127.0.0.1:8016"

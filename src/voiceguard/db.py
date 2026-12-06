@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import threading
 import uuid
 from contextlib import contextmanager
 from typing import Iterator
@@ -17,16 +19,32 @@ from voiceguard.models import (
     utc_now_iso,
 )
 
+_INIT_LOCK = threading.Lock()
+_INITIALIZED_DB_KEYS: set[tuple[str, int, int]] = set()
+
+
+def _resolve_db_key(target: str) -> tuple[str, int, int] | None:
+    if target == ":memory:":
+        return None
+    resolved = os.path.abspath(target)
+    try:
+        st = os.stat(resolved)
+    except OSError:
+        return None
+    return (resolved, st.st_dev, st.st_ino)
+
 
 @contextmanager
 def get_connection(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
-    """Open a SQLite connection with WAL mode and busy_timeout for concurrency safety."""
+    """Open a SQLite connection tuned for WAL concurrency and low write amplification."""
     target = db_path or get_db_path()
     conn = sqlite3.connect(target, timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 15000;")
     if target != ":memory:":
-        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
+        conn.execute("PRAGMA temp_store = MEMORY;")
+        conn.execute("PRAGMA cache_size = -16000;")
     try:
         yield conn
         conn.commit()
@@ -34,9 +52,23 @@ def get_connection(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def ensure_db_initialized(db_path: str | None = None) -> None:
+    """Fast-path DB initialization, skipping redundant DDL once verified on the same file."""
+    target = db_path or get_db_path()
+    key = _resolve_db_key(target)
+    if key is not None:
+        with _INIT_LOCK:
+            if key in _INITIALIZED_DB_KEYS:
+                return
+    init_db(target)
+
+
 def init_db(db_path: str | None = None) -> None:
-    """Create database tables if they do not already exist."""
-    with get_connection(db_path) as conn:
+    """Create database tables and enable WAL mode if they do not already exist."""
+    target = db_path or get_db_path()
+    with get_connection(target) as conn:
+        if target != ":memory:":
+            conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS sessions (
@@ -109,21 +141,106 @@ def init_db(db_path: str | None = None) -> None:
             )
             """
         )
+    key = _resolve_db_key(target)
+    if key is not None:
+        with _INIT_LOCK:
+            _INITIALIZED_DB_KEYS.add(key)
+
+
+def _upsert_session_conn(conn: sqlite3.Connection, session: SessionState) -> None:
+    conn.execute(
+        """
+        INSERT INTO sessions (session_id, state_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(session_id) DO UPDATE SET
+            state_json = excluded.state_json,
+            updated_at = excluded.updated_at
+        """,
+        (session.session_id, session.model_dump_json(), utc_now_iso()),
+    )
+
+
+def _verification_log_row(req: TurnVerifyRequest, resp: TurnVerifyResponse) -> tuple:
+    return (
+        resp.verification_id,
+        resp.session_id,
+        resp.policy_version,
+        resp.overall_severity,
+        redact_sensitive_text(req.caller_utterance),
+        redact_sensitive_text(resp.original_response),
+        resp.final_response,
+        resp.verdict,
+        int(resp.safe_to_speak),
+        json.dumps(resp.failed_invariants),
+        json.dumps(resp.blocked_tools),
+        json.dumps([r.model_dump() for r in resp.results]),
+        resp.latency_ms,
+        resp.timestamp_utc,
+    )
+
+
+_INSERT_VERIFICATION_SQL = """
+    INSERT INTO verification_logs (
+        verification_id,
+        session_id,
+        policy_version,
+        overall_severity,
+        caller_utterance,
+        original_response,
+        final_response,
+        verdict,
+        safe_to_speak,
+        failed_invariants_json,
+        blocked_tools_json,
+        results_json,
+        latency_ms,
+        timestamp_utc
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+def _build_audit_event(
+    event_type: str,
+    policy_version: str,
+    detail: str,
+    conversation_id: str | None = None,
+) -> AuditEvent:
+    return AuditEvent(
+        event_id=f"aud-{uuid.uuid4().hex[:12]}",
+        conversation_id=conversation_id,
+        event_type=event_type,
+        policy_version=policy_version,
+        detail=redact_sensitive_text(detail),
+    )
+
+
+def _insert_audit_conn(conn: sqlite3.Connection, event: AuditEvent) -> None:
+    conn.execute(
+        """
+        INSERT INTO audit_trail (
+            event_id,
+            conversation_id,
+            event_type,
+            policy_version,
+            detail,
+            timestamp_utc
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            event.event_id,
+            event.conversation_id,
+            event.event_type,
+            event.policy_version,
+            event.detail,
+            event.timestamp_utc,
+        ),
+    )
 
 
 def upsert_session(session: SessionState, db_path: str | None = None) -> None:
     """Persist or update a voice call session state."""
     with get_connection(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO sessions (session_id, state_json, updated_at)
-            VALUES (?, ?, ?)
-            ON CONFLICT(session_id) DO UPDATE SET
-                state_json = excluded.state_json,
-                updated_at = excluded.updated_at
-            """,
-            (session.session_id, session.model_dump_json(), utc_now_iso()),
-        )
+        _upsert_session_conn(conn, session)
 
 
 def get_session(session_id: str, db_path: str | None = None) -> SessionState | None:
@@ -145,42 +262,29 @@ def log_verification(
 ) -> None:
     """Save a turn verification audit record (redacting sensitive spans)."""
     with get_connection(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO verification_logs (
-                verification_id,
-                session_id,
-                policy_version,
-                overall_severity,
-                caller_utterance,
-                original_response,
-                final_response,
-                verdict,
-                safe_to_speak,
-                failed_invariants_json,
-                blocked_tools_json,
-                results_json,
-                latency_ms,
-                timestamp_utc
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                resp.verification_id,
-                resp.session_id,
-                resp.policy_version,
-                resp.overall_severity,
-                redact_sensitive_text(req.caller_utterance),
-                redact_sensitive_text(resp.original_response),
-                resp.final_response,
-                resp.verdict,
-                int(resp.safe_to_speak),
-                json.dumps(resp.failed_invariants),
-                json.dumps(resp.blocked_tools),
-                json.dumps([r.model_dump() for r in resp.results]),
-                resp.latency_ms,
-                resp.timestamp_utc,
-            ),
-        )
+        conn.execute(_INSERT_VERIFICATION_SQL, _verification_log_row(req, resp))
+
+
+def persist_turn_verification(
+    req: TurnVerifyRequest,
+    resp: TurnVerifyResponse,
+    audit_detail: str,
+    session: SessionState | None = None,
+    db_path: str | None = None,
+) -> AuditEvent:
+    """Persist session, verification log, and audit event in a single SQLite transaction."""
+    event = _build_audit_event(
+        event_type="TURN_VERIFIED",
+        policy_version=resp.policy_version,
+        conversation_id=resp.session_id,
+        detail=audit_detail,
+    )
+    with get_connection(db_path) as conn:
+        if session is not None:
+            _upsert_session_conn(conn, session)
+        conn.execute(_INSERT_VERIFICATION_SQL, _verification_log_row(req, resp))
+        _insert_audit_conn(conn, event)
+    return event
 
 
 def list_logs(limit: int = 50, db_path: str | None = None) -> list[dict]:
@@ -251,9 +355,12 @@ def save_conversation_evaluation(
     evaluation: ConversationEvaluationResult,
     content_hash: str,
     db_path: str | None = None,
+    session: SessionState | None = None,
+    turn_records: list[tuple[TurnVerifyRequest, TurnVerifyResponse]] | None = None,
+    audit_detail: str | None = None,
 ) -> bool:
     """
-    Persist a conversation evaluation and its findings atomically if not already present.
+    Persist a conversation evaluation, session, turn logs, findings, and audit event atomically.
 
     Returns True if inserted, False if conversation_id already existed (atomic idempotency).
     """
@@ -286,8 +393,17 @@ def save_conversation_evaluation(
         if cursor.rowcount == 0:
             return False
 
-        for finding in stored_eval.findings:
-            conn.execute(
+        if session is not None:
+            _upsert_session_conn(conn, session)
+
+        if turn_records:
+            conn.executemany(
+                _INSERT_VERIFICATION_SQL,
+                [_verification_log_row(req, resp) for req, resp in turn_records],
+            )
+
+        if stored_eval.findings:
+            conn.executemany(
                 """
                 INSERT INTO conversation_findings (
                     finding_id,
@@ -303,18 +419,32 @@ def save_conversation_evaluation(
                     created_at_utc
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    f"fnd-{uuid.uuid4().hex[:12]}",
-                    stored_eval.conversation_id,
-                    finding.turn_index,
-                    finding.invariant_id,
-                    finding.severity,
-                    int(finding.passed),
-                    finding.reason,
-                    json.dumps(finding.evidence),
-                    finding.recommended_action,
-                    finding.policy_version,
-                    stored_eval.ingested_at_utc,
+                [
+                    (
+                        f"fnd-{uuid.uuid4().hex[:12]}",
+                        stored_eval.conversation_id,
+                        finding.turn_index,
+                        finding.invariant_id,
+                        finding.severity,
+                        int(finding.passed),
+                        finding.reason,
+                        json.dumps(finding.evidence),
+                        finding.recommended_action,
+                        finding.policy_version,
+                        stored_eval.ingested_at_utc,
+                    )
+                    for finding in stored_eval.findings
+                ],
+            )
+
+        if audit_detail is not None:
+            _insert_audit_conn(
+                conn,
+                _build_audit_event(
+                    event_type="EVALUATED",
+                    policy_version=stored_eval.policy_version,
+                    conversation_id=stored_eval.conversation_id,
+                    detail=audit_detail,
                 ),
             )
     return True
@@ -342,34 +472,14 @@ def record_audit_event(
     db_path: str | None = None,
 ) -> AuditEvent:
     """Append an immutable, PII-redacted audit trail event."""
-    event = AuditEvent(
-        event_id=f"aud-{uuid.uuid4().hex[:12]}",
-        conversation_id=conversation_id,
+    event = _build_audit_event(
         event_type=event_type,
         policy_version=policy_version,
-        detail=redact_sensitive_text(detail),
+        conversation_id=conversation_id,
+        detail=detail,
     )
     with get_connection(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO audit_trail (
-                event_id,
-                conversation_id,
-                event_type,
-                policy_version,
-                detail,
-                timestamp_utc
-            ) VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                event.event_id,
-                event.conversation_id,
-                event.event_type,
-                event.policy_version,
-                event.detail,
-                event.timestamp_utc,
-            ),
-        )
+        _insert_audit_conn(conn, event)
     return event
 
 
