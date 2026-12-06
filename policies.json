@@ -1,0 +1,29 @@
+{
+  "policy_version": "v1.0.0",
+  "calling_hour_start_ist": 8,
+  "calling_hour_end_ist": 19,
+  "enabled_invariants": [
+    "INV-001",
+    "INV-002",
+    "INV-003",
+    "INV-004",
+    "INV-005",
+    "INV-006",
+    "INV-007"
+  ],
+  "allowed_tools": [
+    "verify_identity",
+    "send_payment_link",
+    "schedule_callback",
+    "escalate_to_human",
+    "log_promise_to_pay"
+  ],
+  "verified_only_tools": [
+    "send_payment_link",
+    "log_promise_to_pay"
+  ],
+  "custom_blocked_phrases": [
+    "guaranteed loan approval without kyc",
+    "skip credit bureau reporting forever"
+  ]
+}

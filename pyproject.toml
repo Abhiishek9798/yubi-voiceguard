@@ -1,0 +1,9 @@
+[project]
+name = "yubi-voiceguard"
+version = "0.1.0"
+description = "AI Voice Agent Safety & Invariant Verification MVP for Yubi"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
