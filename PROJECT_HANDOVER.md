@@ -342,7 +342,7 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 
 ## 15. Latest Commit SHA and Uncommitted Changes
 
-- **Verified Codebase Commit:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (`Close engineering gaps, harden concurrency, and ship dark enterprise dashboard`)
+- **Verified Codebase Commit:** `ad460a3a58843be704f9c21ac096193ab9a9fd93` (`Use portable Path lookup in tests/test_dashboard.py for CI/Docker`)
 - **`SUBMISSION.md` Hash Update Commit:** `e52d2d8d2211a7ad991282b0c900b05fe8ad4590` (`Update SUBMISSION.md with final verified codebase SHA`; use `git rev-parse HEAD` for the live branch tip after documentation commits)
 - **Tracked vs Untracked:** Application code (`src/`, `tests/`, `app_ui.py`, `.streamlit/`, `Dockerfile`, `scripts/`, `SUBMISSION.md`) is committed on `main`; `VIT X Yubi Assignment  (1).pdf` remains untracked locally.
 

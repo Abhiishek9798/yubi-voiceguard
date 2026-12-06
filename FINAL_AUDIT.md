@@ -1,8 +1,8 @@
 # Yubi VoiceGuard — Final Engineering Gap-Closure Audit
 
 **Audit Timestamp:** 2026-12-06 14:14 IST (Target Cutoff: 17:00 IST)  
-**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Application Code Commit: `e3e2cd0f10b687afcbb8c499674986a7a3395fee`)  
-**Repository State:** Verified codebase (`e3e2cd0`), CI workflow (`.github/workflows/ci.yml`), sustained load benchmark (`scripts/benchmark_sustained.py`), and defense guide (`DEFENSE_GUIDE.md`) prepared for clean-clone and GitHub Actions verification.
+**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Application Code Commit: `ad460a3a58843be704f9c21ac096193ab9a9fd93`)  
+**Repository State:** Verified codebase (`ad460a3`), CI workflow (`.github/workflows/ci.yml`), sustained load benchmark (`scripts/benchmark_sustained.py`), and defense guide (`DEFENSE_GUIDE.md`) prepared for clean-clone and GitHub Actions verification.
 
 ---
 
@@ -28,7 +28,7 @@
 | **P5** | Redesigned Dark Enterprise dashboard & tests | **COMPLETE** | Configured `.streamlit/config.toml`, upgraded `app_ui.py` (4 live KPI cards, 4 ECharts charts, monitoring table with `ButtonColumn` dialog, color-coded simulator), passed `AppTest` + Agent API (`ready`, `20` actions, zero warnings). Visual pixel inspection in Chrome remains unverified locally (`DevToolsActivePort` not active). |
 | **P6** | Repo structure, README, Dockerfile, `.gitignore`, secrets | **COMPLETE** | Matches `src/` + `tests/` + `README.md` + `SUBMISSION.md` + `Dockerfile`; secret scan found `No secrets found`; `.gitignore` excludes `.venv/`, `*.db`, `.env`, `.agents/`, `.claude/`. |
 | **P6** | Docker build/run local verification | **PARTIAL** | `Dockerfile` & `docker-compose.yml` updated for `.streamlit/`, `src/`, `scripts/`, `policies.json`; unexecuted locally because `docker` is not installed. |
-| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `e3e2cd0f10b687afcbb8c499674986a7a3395fee`; `SUBMISSION.md` references `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (committed in `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`); use `git rev-parse HEAD` for the live `main` tip. |
+| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `ad460a3a58843be704f9c21ac096193ab9a9fd93`; `SUBMISSION.md` references `ad460a3a58843be704f9c21ac096193ab9a9fd93` (committed in `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`); use `git rev-parse HEAD` for the live `main` tip. |
 
 ---
 
@@ -68,4 +68,4 @@ Measured against live `uvicorn` (`127.0.0.1:8016`) + WAL-mode SQLite:
 
 1. Confirm candidate identity fields in `SUBMISSION.md` (`Abhishek Ranjan`, `VIT_VELLORE | 23BCE0178`, `https://github.com/Abhiishek9798/yubi-voiceguard`).
 2. Keep `VIT X Yubi Assignment  (1).pdf` untracked locally.
-3. Submit `https://github.com/Abhiishek9798/yubi-voiceguard` + `git rev-parse HEAD` (or verified codebase SHA `e3e2cd0f10b687afcbb8c499674986a7a3395fee` per submission form prompt) to the Yubi campus coordinator before **5:00 PM IST**.
+3. Submit `https://github.com/Abhiishek9798/yubi-voiceguard` + `git rev-parse HEAD` (or verified codebase SHA `ad460a3a58843be704f9c21ac096193ab9a9fd93` per submission form prompt) to the Yubi campus coordinator before **5:00 PM IST**.

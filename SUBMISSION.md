@@ -2,7 +2,7 @@
 **Candidate Name:** Abhishek Ranjan
 **Institution & Roll Identifier:** VIT_VELLORE | 23BCE0178
 **GitHub Repository Link:** https://github.com/Abhiishek9798/yubi-voiceguard
-**Target Commit Hash:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (verified application code; subsequent commits update documentation, CI, and sustained-load benchmarks only)
+**Target Commit Hash:** `ad460a3a58843be704f9c21ac096193ab9a9fd93` (verified application code; subsequent commits update documentation, CI, and sustained-load benchmarks only)
 
 ## 1. Problem Definition
 Autonomous AI voice agents handling loan servicing and collections at 100,000 daily calls (~600,000 turns/day at 6 turns/call) face severe operational and regulatory risk. Probabilistic LLM outputs can leak customer PII before identity verification, promise unauthorized waivers, violate RBI calling hours (`08:00–18:59 IST`), use coercive threats, hallucinate EMI/balance figures, execute unverified tool calls, or comply with prompt injections. VoiceGuard provides a deterministic pre-TTS and pre-tool verification gate auditing every turn and batch before side effects occur.

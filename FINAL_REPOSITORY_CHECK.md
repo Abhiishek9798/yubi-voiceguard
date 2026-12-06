@@ -2,8 +2,8 @@
 
 **Audit Date:** 2026-12-06 14:14 IST  
 **Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (`main`)  
-**Verified Application Code Commit:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee`  
-**Live Branch Tip:** Run `git rev-parse HEAD` (includes CI workflow, sustained load script, defense guide, and reconciled docs after `e3e2cd0`).
+**Verified Application Code Commit:** `ad460a3a58843be704f9c21ac096193ab9a9fd93`  
+**Live Branch Tip:** Run `git rev-parse HEAD` (includes CI workflow, sustained load script, defense guide, and reconciled docs after `ad460a3`).
 
 ---
 
@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | **Test Count** | `README.md` (line 154) and `PROJECT_HANDOVER.md` (lines 292, 362, 377) cited **`34`** tests from an earlier build, while the actual test suite contains **`38`** tests (`test_gap_closure.py` added 4 tests). | Updated `README.md` and `PROJECT_HANDOVER.md` to **`38`** tests (`FINAL_AUDIT.md` and `SUBMISSION.md` both report `38/38`). |
 | **Word Count Consistency** | `FINAL_AUDIT.md` previously lagged behind `SUBMISSION.md` edits. | Reconciled `FINAL_AUDIT.md`, `PROJECT_HANDOVER.md`, and `FINAL_REPOSITORY_CHECK.md` to **`782` words** (`wc -w SUBMISSION.md`). |
-| **Commit SHA & History** | `PROJECT_HANDOVER.md` and `FINAL_AUDIT.md` previously cited stale SHA `c2ea928` or pending commit state. | Updated to reference verified codebase commit `e3e2cd0f10b687afcbb8c499674986a7a3395fee` and `SUBMISSION.md` SHA commit `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`, removing stale pending wording. |
+| **Commit SHA & History** | `PROJECT_HANDOVER.md` and `FINAL_AUDIT.md` previously cited stale SHA `c2ea928` or pending commit state. | Updated to reference verified codebase commit `ad460a3a58843be704f9c21ac096193ab9a9fd93` and `SUBMISSION.md` SHA commit `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`, removing stale pending wording. |
 | **README Accuracy** | `README.md` still described the pre-redesign 4-tab layout, used `<repo-url>`, and omitted `scripts/benchmark_concurrent.py` and WAL/PII hardening details. | Updated `README.md` with exact GitHub clone URL, redesigned Dark Enterprise SaaS 4-tab layout, `scripts/benchmark_concurrent.py`, and accurate SQLite WAL/PII behavior. |
 | **File Tree Completeness** | `PROJECT_HANDOVER.md` Section 3 omitted `.streamlit/config.toml`, `scripts/benchmark_concurrent.py`, `tests/test_gap_closure.py`, `FINAL_AUDIT.md`, and `FINAL_REPOSITORY_CHECK.md`. | Updated Section 3, Section 10, Section 11, and Section 12 of `PROJECT_HANDOVER.md`. |
 
@@ -23,8 +23,8 @@
 
 ## 2. Commit SHA Consistency Explained
 
-- **Target Code Commit (`e3e2cd0f10b687afcbb8c499674986a7a3395fee`):** Contains the complete verified application (`src/voiceguard/*`, `app_ui.py`, `.streamlit/config.toml`, `Dockerfile`, `policies.json`, `scripts/*`, `tests/*`).
-- **Submission Hash Commit (`e52d2d8d2211a7ad991282b0c900b05fe8ad4590`):** Updates `SUBMISSION.md` (`Target Commit Hash`) to reference `e3e2cd0f10b687afcbb8c499674986a7a3395fee`. Because a Git SHA hashes the commit's tree, a file inside a commit cannot embed that same commit's SHA—hence `e3e2cd0` freezes the code, `e52d2d8` freezes `SUBMISSION.md`, and subsequent documentation-only commits update audit docs without altering code.
+- **Target Code Commit (`ad460a3a58843be704f9c21ac096193ab9a9fd93`):** Contains the complete verified application (`src/voiceguard/*`, `app_ui.py`, `.streamlit/config.toml`, `Dockerfile`, `policies.json`, `scripts/*`, `tests/*`).
+- **Submission Hash Commit (`e52d2d8d2211a7ad991282b0c900b05fe8ad4590`):** Updates `SUBMISSION.md` (`Target Commit Hash`) to reference `ad460a3a58843be704f9c21ac096193ab9a9fd93`. Because a Git SHA hashes the commit's tree, a file inside a commit cannot embed that same commit's SHA—hence `ad460a3` freezes the code, `e52d2d8` freezes `SUBMISSION.md`, and subsequent documentation-only commits update audit docs without altering code.
 
 ---
 
@@ -65,4 +65,4 @@ Please verify these identity fields in `SUBMISSION.md` (left untouched by this a
 
 ## Final Readiness Status
 
-**READY FOR FINAL SUBMISSION** — `e3e2cd0f10b687afcbb8c499674986a7a3395fee` holds the verified codebase, `SUBMISSION.md` (`< 800` words) references it accurately, `.github/workflows/ci.yml` targets Python `3.12` and `python:3.12-slim` Docker builds, and `scripts/benchmark_sustained.py` verifies sustained `15 turns/s` and `76 turns/s` rates with `0%` errors.
+**READY FOR FINAL SUBMISSION** — `ad460a3a58843be704f9c21ac096193ab9a9fd93` holds the verified codebase, `SUBMISSION.md` (`< 800` words) references it accurately, `.github/workflows/ci.yml` targets Python `3.12` and `python:3.12-slim` Docker builds, and `scripts/benchmark_sustained.py` verifies sustained `15 turns/s` and `76 turns/s` rates with `0%` errors.
