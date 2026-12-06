@@ -171,6 +171,12 @@ class ConversationIngestionService:
         content_hash = _compute_content_hash(payload)
         inserted = db.save_conversation_evaluation(result, content_hash=content_hash)
         if not inserted:
+            db.record_audit_event(
+                event_type="DUPLICATE_SKIPPED",
+                policy_version=policy_version,
+                conversation_id=payload.conversation_id,
+                detail=f"Concurrent duplicate ingestion skipped for conversation_id={payload.conversation_id}.",
+            )
             existing_after = db.get_conversation_evaluation(payload.conversation_id)
             if existing_after is not None:
                 return existing_after.model_copy(update={"status": "duplicate_skipped"})
@@ -194,7 +200,7 @@ class ConversationIngestionService:
         )
         return result
 
-    def ingest_batch(self, raw_records: list[dict[str, Any]]) -> BatchIngestResponse:
+    def ingest_batch(self, raw_records: list[Any]) -> BatchIngestResponse:
         """Process a batch of conversation records with isolated per-record error handling."""
         db.init_db()
         policy_version = self.engine.policy.policy_version

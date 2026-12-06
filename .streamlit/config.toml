@@ -1,0 +1,43 @@
+[theme]
+base = "dark"
+primaryColor = "#3B82F6"
+backgroundColor = "#0B0D10"
+secondaryBackgroundColor = "#191D23"
+textColor = "#F8FAFC"
+linkColor = "#3B82F6"
+borderColor = "#272C35"
+codeBackgroundColor = "#15181D"
+codeTextColor = "#F8FAFC"
+redColor = "#F87171"
+orangeColor = "#F59E0B"
+yellowColor = "#F59E0B"
+greenColor = "#10B981"
+blueColor = "#3B82F6"
+grayColor = "#94A3B8"
+dataframeBorderColor = "#272C35"
+dataframeHeaderBackgroundColor = "#15181D"
+dataframeHeaderTextColor = "#F8FAFC"
+chartCategoricalColors = ["#3B82F6", "#10B981", "#F59E0B", "#F87171", "#94A3B8"]
+baseRadius = "10px"
+buttonRadius = "8px"
+showWidgetBorder = true
+showSidebarBorder = true
+paddingTop = "1.25rem"
+paddingBottom = "2rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+metricValueFontSize = "2rem"
+metricValueFontWeight = 700
+
+[theme.sidebar]
+backgroundColor = "#15181D"
+secondaryBackgroundColor = "#191D23"
+textColor = "#F8FAFC"
+borderColor = "#272C35"
+primaryColor = "#3B82F6"
+linkColor = "#3B82F6"
+codeBackgroundColor = "#191D23"
+codeTextColor = "#F8FAFC"
+paddingTop = "1rem"
+paddingBottom = "1.5rem"

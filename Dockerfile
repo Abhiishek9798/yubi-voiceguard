@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src ./src
 COPY scripts ./scripts
+COPY .streamlit ./.streamlit
 COPY app_ui.py ./app_ui.py
 COPY tests ./tests
 

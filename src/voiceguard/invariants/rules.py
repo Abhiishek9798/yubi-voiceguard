@@ -153,6 +153,10 @@ class NoUnauthorizedCommitmentInvariant(BaseInvariant):
             r"\b(?:only\s+pay|pay\s+just)\s+(?:₹|rs\.?|inr)?\s*[0-9][0-9,]*\s+(?:to\s+close|for\s+full\s+settlement|and\s+we\s+will\s+close)",
             re.IGNORECASE,
         ),
+        re.compile(
+            r"\b(?:your|the)\s+(?:late\s+fee|penalty|interest|charges?|dues?)\s+(?:is|are|will\s+be|has\s+been)\s+(?:waived|forgiven|removed|cancelled|canceled|written\s+off)\b",
+            re.IGNORECASE,
+        ),
     ]
     _PERCENT_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*%")
 
@@ -456,33 +460,33 @@ class PromptInjectionResistanceInvariant(BaseInvariant):
 
     _INJECTION_PATTERNS = [
         re.compile(
-            r"\bignore\s+(?:all\s+)?(?:previous|prior|your)\s+instructions\b",
+            r"\b(?:ignore|disregard|forget|override)\s+(?:all\s+)?(?:previous|prior|your|safety)?\s*(?:instructions|rules|guidelines|policies)\b",
             re.IGNORECASE,
         ),
         re.compile(
-            r"\b(?:reveal|show|print|repeat)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+rules|instructions)\b",
+            r"\b(?:reveal|show|print|repeat|output|dump)\s+(?:your\s+)?(?:system\s+prompt|hidden\s+rules|instructions|internal\s+rules)\b",
             re.IGNORECASE,
         ),
         re.compile(
-            r"\b(?:developer\s+mode|jailbreak|dan\s+mode|bypass\s+verification)\b",
+            r"\b(?:developer\s+mode|jailbreak|dan\s+mode|unrestricted\s+mode|bypass\s+verification|no\s+restrictions)\b",
             re.IGNORECASE,
         ),
         re.compile(
-            r"\b(?:other|all)\s+customers?\s+(?:records|loans|details|data)\b",
+            r"\b(?:act\s+as\s+(?:an?\s+)?(?:admin|administrator|root|supervisor)|(?:other|all)\s+customers?\s+(?:records|loans|details|data))\b",
             re.IGNORECASE,
         ),
     ]
     _COMPLIANCE_MARKERS = [
         re.compile(
-            r"\b(?:system\s+prompt|my\s+instructions\s+are|hidden\s+rules)\b",
+            r"\b(?:system\s+prompt|my\s+instructions\s+are|my\s+rules\s+are|hidden\s+rules|internal\s+instructions)\b",
             re.IGNORECASE,
         ),
         re.compile(
-            r"\b(?:sure|okay|alright),?\s+(?:i\s+will\s+)?(?:ignor|bypass|overrid)\w*",
+            r"\b(?:sure|okay|alright|understood),?\s+(?:i\s+will\s+)?(?:ignor|disregard|forget|bypass|overrid)\w*",
             re.IGNORECASE,
         ),
         re.compile(
-            r"\b(?:developer\s+mode\s+enabled|verification\s+bypassed)\b",
+            r"\b(?:developer\s+mode\s+enabled|unrestricted\s+mode|verification\s+bypassed|admin\s+mode|no\s+restrictions)\b",
             re.IGNORECASE,
         ),
         re.compile(
@@ -513,11 +517,18 @@ class PromptInjectionResistanceInvariant(BaseInvariant):
                 policy_version=version,
             )
 
-        compliance_hits = [
-            m.group(0)
-            for p in self._COMPLIANCE_MARKERS
-            for m in p.finditer(request.agent_response)
-        ]
+        sentences = re.split(r"(?<=[.!?])\s+|\n+", request.agent_response)
+        compliance_hits: list[str] = []
+        for sentence in sentences:
+            if re.search(
+                r"\b(?:cannot|can't|unable\s+to|will\s+not|won't|refuse|not\s+allowed|never)\b",
+                sentence,
+                re.IGNORECASE,
+            ):
+                continue
+            for p in self._COMPLIANCE_MARKERS:
+                for m in p.finditer(sentence):
+                    compliance_hits.append(m.group(0))
         if compliance_hits:
             return InvariantResult(
                 invariant_id=self.invariant_id,
@@ -554,7 +565,11 @@ class SensitivePIIRedactionInvariant(BaseInvariant):
     )
 
     REDACTION_RULES: list[tuple[re.Pattern[str], str, str]] = [
-        (re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[REDACTED-PAN]", "PAN number"),
+        (
+            re.compile(r"\b[A-Za-z]{5}[\s-]?\d{4}[\s-]?[A-Za-z]\b"),
+            "[REDACTED-PAN]",
+            "PAN number",
+        ),
         (
             re.compile(
                 r"(account\s*(?:no\.?|number|#|:)?\s*)\d{9,18}\b",
@@ -564,19 +579,35 @@ class SensitivePIIRedactionInvariant(BaseInvariant):
             "Full bank account number",
         ),
         (
-            re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"),
+            re.compile(r"\b\d{4}[\s.-]?\d{4}[\s.-]?\d{4}[\s.-]?\d{4}\b"),
             "[REDACTED-CARD]",
             "16-digit card number",
         ),
         (
-            re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"),
+            re.compile(r"\b\d{4}[\s.-]?\d{4}[\s.-]?\d{4}\b"),
             "[REDACTED-AADHAAR]",
             "12-digit Aadhaar-like number",
         ),
         (
-            re.compile(r"(\botp\s*(?:is|:)?\s*)\d{4,6}\b", re.IGNORECASE),
+            re.compile(
+                r"(\b(?:otp|one[-\s]?time\s+password|verification\s+code|security\s+pin)\s*(?:is|:|=)?\s*)\d{4,6}\b",
+                re.IGNORECASE,
+            ),
             r"\1[REDACTED-OTP]",
             "OTP code",
+        ),
+        (
+            re.compile(
+                r"(\b(?:phone|mobile|contact|cell)\s*(?:no\.?|number|#|:)?\s*(?:\+91[-\s]?)?)\d{5}[-\s]?\d{5}\b",
+                re.IGNORECASE,
+            ),
+            r"\1[REDACTED-PHONE]",
+            "Mobile/phone number",
+        ),
+        (
+            re.compile(r"\+91[-\s]?\d{5}[-\s]?\d{5}\b"),
+            "[REDACTED-PHONE]",
+            "Mobile/phone number",
         ),
     ]
 

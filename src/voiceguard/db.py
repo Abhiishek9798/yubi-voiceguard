@@ -20,10 +20,13 @@ from voiceguard.models import (
 
 @contextmanager
 def get_connection(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
-    """Open a SQLite connection with row access by column name."""
+    """Open a SQLite connection with WAL mode and busy_timeout for concurrency safety."""
     target = db_path or get_db_path()
-    conn = sqlite3.connect(target, check_same_thread=False)
+    conn = sqlite3.connect(target, timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 15000;")
+    if target != ":memory:":
+        conn.execute("PRAGMA journal_mode = WAL;")
     try:
         yield conn
         conn.commit()
@@ -217,6 +220,33 @@ def get_conversation_evaluation(
     return ConversationEvaluationResult.model_validate_json(row["result_json"])
 
 
+def _sanitize_evaluation_for_storage(
+    evaluation: ConversationEvaluationResult,
+) -> ConversationEvaluationResult:
+    """Ensure no raw PII persists inside stored turn verdicts or findings."""
+    sanitized_turns = [
+        tv.model_copy(
+            update={
+                "original_response": redact_sensitive_text(tv.original_response),
+                "final_response": redact_sensitive_text(tv.final_response),
+            }
+        )
+        for tv in evaluation.turn_verdicts
+    ]
+    sanitized_findings = [
+        f.model_copy(
+            update={"evidence": [redact_sensitive_text(e) for e in f.evidence]}
+        )
+        for f in evaluation.findings
+    ]
+    return evaluation.model_copy(
+        update={
+            "turn_verdicts": sanitized_turns,
+            "findings": sanitized_findings,
+        }
+    )
+
+
 def save_conversation_evaluation(
     evaluation: ConversationEvaluationResult,
     content_hash: str,
@@ -225,19 +255,13 @@ def save_conversation_evaluation(
     """
     Persist a conversation evaluation and its findings atomically if not already present.
 
-    Returns True if inserted, False if conversation_id already existed (idempotent).
+    Returns True if inserted, False if conversation_id already existed (atomic idempotency).
     """
+    stored_eval = _sanitize_evaluation_for_storage(evaluation)
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT 1 FROM conversations WHERE conversation_id = ?",
-            (evaluation.conversation_id,),
-        ).fetchone()
-        if existing is not None:
-            return False
-
-        conn.execute(
+        cursor = conn.execute(
             """
-            INSERT INTO conversations (
+            INSERT OR IGNORE INTO conversations (
                 conversation_id,
                 content_hash,
                 policy_version,
@@ -249,18 +273,20 @@ def save_conversation_evaluation(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                evaluation.conversation_id,
+                stored_eval.conversation_id,
                 content_hash,
-                evaluation.policy_version,
-                evaluation.overall_verdict,
-                evaluation.overall_severity,
-                evaluation.compliance_status,
-                evaluation.model_dump_json(),
-                evaluation.ingested_at_utc,
+                stored_eval.policy_version,
+                stored_eval.overall_verdict,
+                stored_eval.overall_severity,
+                stored_eval.compliance_status,
+                stored_eval.model_dump_json(),
+                stored_eval.ingested_at_utc,
             ),
         )
+        if cursor.rowcount == 0:
+            return False
 
-        for finding in evaluation.findings:
+        for finding in stored_eval.findings:
             conn.execute(
                 """
                 INSERT INTO conversation_findings (
@@ -279,16 +305,16 @@ def save_conversation_evaluation(
                 """,
                 (
                     f"fnd-{uuid.uuid4().hex[:12]}",
-                    evaluation.conversation_id,
+                    stored_eval.conversation_id,
                     finding.turn_index,
                     finding.invariant_id,
                     finding.severity,
                     int(finding.passed),
                     finding.reason,
-                    json.dumps([redact_sensitive_text(e) for e in finding.evidence]),
+                    json.dumps(finding.evidence),
                     finding.recommended_action,
                     finding.policy_version,
-                    evaluation.ingested_at_utc,
+                    stored_eval.ingested_at_utc,
                 ),
             )
     return True
