@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
 from voiceguard import db
@@ -15,7 +17,8 @@ def test_dashboard_renders_and_processes_stored_sample_data(temp_db: str) -> Non
     assert batch_report.error_count == 1
     assert len(db.list_conversations()) == 5
 
-    at = AppTest.from_file("/Users/macshek/yubi-voiceguard/app_ui.py", default_timeout=15)
+    app_ui_path = str(Path(__file__).resolve().parent.parent / "app_ui.py")
+    at = AppTest.from_file(app_ui_path, default_timeout=15)
     at.run()
     assert not at.exception
 
