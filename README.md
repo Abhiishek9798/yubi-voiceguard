@@ -167,6 +167,13 @@ To run the multi-worker concurrent HTTP and SQLite write-contention benchmark ag
 PYTHONPATH=src:. .venv/bin/python scripts/benchmark_concurrent.py
 ```
 
+To run the sustained rate-paced load test (`15 turns/s` avg and `76 turns/s` 5× peak + SQLite integrity verification):
+```bash
+PYTHONPATH=src:. .venv/bin/python scripts/benchmark_sustained.py
+```
+
+For Python `3.12` and `python:3.12-slim` Docker CI checks, see [.github/workflows/ci.yml](.github/workflows/ci.yml). For live defense walkthrough examples, see [DEFENSE_GUIDE.md](DEFENSE_GUIDE.md).
+
 ---
 
 ## Limitations & Production Scalability Assumptions

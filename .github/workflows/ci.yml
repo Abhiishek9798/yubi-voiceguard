@@ -1,0 +1,46 @@
+name: Yubi VoiceGuard CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  python-312-evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip check
+
+      - name: Run full test suite and E2E evaluation
+        run: make evaluate
+
+      - name: Run concurrent HTTP and SQLite contention benchmark
+        run: PYTHONPATH=src:. .venv/bin/python scripts/benchmark_concurrent.py
+
+  docker-312-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Python 3.12 Docker image
+        run: docker build -t yubi-voiceguard:ci .
+
+      - name: Run pytest inside Python 3.12 container
+        run: docker run --rm yubi-voiceguard:ci pytest -v
+
+      - name: Run E2E evaluation inside Python 3.12 container
+        run: docker run --rm yubi-voiceguard:ci python scripts/evaluate_e2e.py

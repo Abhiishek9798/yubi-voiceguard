@@ -2,7 +2,7 @@
 **Candidate Name:** Abhishek Ranjan
 **Institution & Roll Identifier:** VIT_VELLORE | 23BCE0178
 **GitHub Repository Link:** https://github.com/Abhiishek9798/yubi-voiceguard
-**Target Commit Hash:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (verified codebase; followed only by this hash update commit)
+**Target Commit Hash:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (verified application code; subsequent commits update documentation, CI, and sustained-load benchmarks only)
 
 ## 1. Problem Definition
 Autonomous AI voice agents handling loan servicing and collections at 100,000 daily calls (~600,000 turns/day at 6 turns/call) face severe operational and regulatory risk. Probabilistic LLM outputs can leak customer PII before identity verification, promise unauthorized waivers, violate RBI calling hours (`08:00–18:59 IST`), use coercive threats, hallucinate EMI/balance figures, execute unverified tool calls, or comply with prompt injections. VoiceGuard provides a deterministic pre-TTS and pre-tool verification gate auditing every turn and batch before side effects occur.
@@ -34,7 +34,10 @@ Measured on macOS (`Python 3.14.7`, `.venv`, isolated SQLite WAL DB):
   - `1` worker: `181.9 req/s` | P50 `5.19 ms` | P99 `12.94 ms`
   - `8` workers: `618.5 req/s` | P50 `5.33 ms` | P99 `119.52 ms`
   - `32` workers: `522.0 req/s` | P50 `14.70 ms` | P99 `258.88 ms`
-- **SQLite Write Contention (`16` writers, `n=100` unique):** `387.1 conv/s`, `0` errors, P99 `220.34 ms`.
+- **Sustained Rate-Paced Load (`benchmark_sustained.py`, 40s run, not 24h soak):**
+  - `15/s` avg (`19.95s`, `n=300`): `15.04 req/s`, `0%` errors, P95 `16.53 ms`, P99 `17.50 ms`
+  - `76/s` 5× peak (`20.00s`, `n=1,520`): `76.01 req/s`, `0%` errors, P95 `7.60 ms`, P99 `22.66 ms`
+  - DB consistency: `integrity=ok`, `1,880/1,880` logs, `0` raw PII leaks.
 - **Duplicate Race (`32` threads, same ID):** `1 processed`, `31 duplicate_skipped`, `0` errors.
 - **Tests (`make test`):** `38/38` passed (`13/13` scenarios, `100.0%` pass rate).
 

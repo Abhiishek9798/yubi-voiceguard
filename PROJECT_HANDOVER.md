@@ -1,6 +1,6 @@
 # Yubi VoiceGuard — Technical Project Handover Report
 
-**Updated:** 2026-12-06 13:51 IST  
+**Updated:** 2026-12-06 14:14 IST  
 **Purpose:** Complete, verified technical handover for independent code and architecture review.  
 
 ---
@@ -50,15 +50,19 @@ Tracked repository files (excluding `.venv/`, `.pytest_cache/`, `__pycache__/`, 
 yubi-voiceguard/
 ├── .dockerignore
 ├── .gitignore
+├── .github/
+│   └── workflows/
+│       └── ci.yml                         # Python 3.12 + python:3.12-slim Docker CI
 ├── .streamlit/
 │   └── config.toml                        # Dark Enterprise SaaS theme tokens
+├── DEFENSE_GUIDE.md                       # Live defense walkthrough & invariant examples
 ├── Dockerfile
 ├── FINAL_AUDIT.md
 ├── FINAL_REPOSITORY_CHECK.md              # Consistency audit report
 ├── Makefile
 ├── PROJECT_HANDOVER.md
 ├── README.md
-├── SUBMISSION.md                          # 743 words (within 800-word limit)
+├── SUBMISSION.md                          # <800-word Yubi technical submission write-up
 ├── app_ui.py                              # 4-tab Dark Enterprise Streamlit dashboard
 ├── docker-compose.yml
 ├── policies.json                          # Default policy config (v1.0.0)
@@ -67,6 +71,7 @@ yubi-voiceguard/
 ├── scripts/
 │   ├── benchmark.py                       # Single-process latency & throughput benchmarks
 │   ├── benchmark_concurrent.py            # Concurrent HTTP & SQLite contention benchmarks
+│   ├── benchmark_sustained.py             # Sustained 15 & 76 turns/s rate-paced load test
 │   └── evaluate_e2e.py                    # Automated E2E live server + UI evaluation
 ├── src/
 │   └── voiceguard/
@@ -138,7 +143,7 @@ yubi-voiceguard/
 | --- | --- | --- |
 | **Docker Runtime Execution** | Partial | `Dockerfile` (`python:3.12-slim`) and `docker-compose.yml` are written, but `docker` CLI is not installed on this Mac, so container build/execution has not been verified locally. |
 | **Python 3.12 Interpreter Execution** | Partial | Local `.venv` runs Python `3.14.7`; Python `3.12` compatibility is assumed from syntax/constraints and unverified on a `3.12` runtime. |
-| **100,000 Daily Calls Load / Concurrency Verification** | Partial | Concurrent HTTP (`1`/`8`/`16`/`32` workers, up to `618.5 req/s`) and SQLite contention (`16` writers, `32`-thread duplicate race) ran locally; sustained 100k-call multi-hour soak test was not executed. |
+| **100,000 Daily Calls Load / Concurrency Verification** | Partial | Concurrent burst tests (`1`/`8`/`16`/`32` workers, up to `618.5 req/s`) and 40s sustained rate-paced load (`15.04 req/s` avg & `76.01 req/s` 5× peak, `0%` errors, `1,880/1,880` DB logs) ran locally; a full 24h soak test was not executed. |
 | **Optional AI / NLU Semantic Analysis** | Partial | `default_advisory_analyzer` is a simple offline keyword check (`"please"`, `"thank you"`, `"kindly"`); no ML model or LLM integration is implemented. |
 | **Live Telephony / Audio Streaming (STT/TTS)** | Missing | Operates purely on text transcripts and JSON tool payloads; no SIP/WebRTC/audio stream integration. |
 | **API Auth, RBAC & Rate Limiting** | Missing | FastAPI routes have no authentication, authorization, or rate-limiting middleware. |
@@ -361,7 +366,7 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 | --- | --- | --- |
 | Selected Problem 4 implementation (Voice Agent Safety & Invariant Verification) | **COMPLETE** | 7 deterministic invariants, severity classification, non-downgrade guard, safe fallbacks |
 | Repository schema (`README.md`, `SUBMISSION.md`, `Dockerfile`, `src/`, `tests/`) | **COMPLETE** | Matches required directory layout |
-| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `743` words with candidate header & Section 8 AI Audit Log |
+| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `782` words with candidate header & Section 8 AI Audit Log |
 | Strict dependency pinning | **COMPLETE** | All 46 packages pinned (`==`) in `requirements.txt` |
 | One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified `7.437s` total (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
 | Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `38/38` passing in `1.84s` |

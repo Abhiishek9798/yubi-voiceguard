@@ -1,8 +1,8 @@
 # Yubi VoiceGuard — Final Engineering Gap-Closure Audit
 
-**Audit Timestamp:** 2026-12-06 14:06 IST (Target Cutoff: 17:00 IST)  
-**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Codebase Commit: `e3e2cd0f10b687afcbb8c499674986a7a3395fee`)  
-**Repository State:** Verified codebase (`e3e2cd0`) and `SUBMISSION.md` (`e52d2d8`) are committed on `main`; subsequent documentation-only commits update markdown audits without altering application code.
+**Audit Timestamp:** 2026-12-06 14:14 IST (Target Cutoff: 17:00 IST)  
+**Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (Branch: `main`, Verified Application Code Commit: `e3e2cd0f10b687afcbb8c499674986a7a3395fee`)  
+**Repository State:** Verified codebase (`e3e2cd0`), CI workflow (`.github/workflows/ci.yml`), sustained load benchmark (`scripts/benchmark_sustained.py`), and defense guide (`DEFENSE_GUIDE.md`) prepared for clean-clone and GitHub Actions verification.
 
 ---
 
@@ -22,9 +22,9 @@
 | **P2** | Batch error isolation | **COMPLETE** | `BatchIngestRequest` accepts `list[Any]`; verified non-dict items + malformed fields isolate per-record without losing valid batch items. |
 | **P2** | Audit data integrity | **COMPLETE** | Added `_sanitize_evaluation_for_storage()` in `db.py`; verified zero raw PAN/Aadhaar/OTP in `conversations.result_json`, `conversation_findings`, `verification_logs`, and `audit_trail`. |
 | **P2** | Critical severity non-downgrade | **COMPLETE** | Verified `apply_non_downgrade_guard` blocks optional advisory downgrades (`downgrade_prevented=True`) in unit & adversarial tests. |
-| **P3** | Concurrent HTTP workload & SQLite contention benchmarks | **COMPLETE** | Added `scripts/benchmark_concurrent.py` against live `uvicorn`; measured `1`/`8`/`16`/`32` worker throughput, P50/P95/P99, `0.0%` errors, and `16`-writer unique contention (`387.1 conv/s`). |
-| **P3** | Sustained 100,000-calls/day multi-hour soak test | **PARTIAL** | Short concurrent bursts (`n=200`, `n=100`, `32`-thread race) ran; sustained 100k-call multi-hour soak test was not run. Workload assumptions are documented in `SUBMISSION.md`. |
-| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math, verified all 8 sections + mandatory AI Audit Log at **`743` words** (`< 800` limit). |
+| **P3** | Sustained rate-paced load test (`15` & `76 turns/s`) | **COMPLETE** | `scripts/benchmark_sustained.py` achieved `15.04 req/s` (`19.95s`, P99 `17.50 ms`) and `76.01 req/s` (`20.00s`, P99 `22.66 ms`), `0%` errors, `integrity=ok`, `1,880/1,880` logs, `0` PII leaks (40s paced verification, not a 24h soak). |
+| **P3** | Full 24-hour 100,000-calls soak test | **PARTIAL** | Short 40s rate-paced test verified target avg (`15/s`) and 5× peak (`76/s`) rates; multi-hour/full-day soak remains unexecuted. |
+| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math & sustained-load data, verified all 8 sections + AI Audit Log at **`782` words** (`< 800` limit). |
 | **P5** | Redesigned Dark Enterprise dashboard & tests | **COMPLETE** | Configured `.streamlit/config.toml`, upgraded `app_ui.py` (4 live KPI cards, 4 ECharts charts, monitoring table with `ButtonColumn` dialog, color-coded simulator), passed `AppTest` + Agent API (`ready`, `20` actions, zero warnings). Visual pixel inspection in Chrome remains unverified locally (`DevToolsActivePort` not active). |
 | **P6** | Repo structure, README, Dockerfile, `.gitignore`, secrets | **COMPLETE** | Matches `src/` + `tests/` + `README.md` + `SUBMISSION.md` + `Dockerfile`; secret scan found `No secrets found`; `.gitignore` excludes `.venv/`, `*.db`, `.env`, `.agents/`, `.claude/`. |
 | **P6** | Docker build/run local verification | **PARTIAL** | `Dockerfile` & `docker-compose.yml` updated for `.streamlit/`, `src/`, `scripts/`, `policies.json`; unexecuted locally because `docker` is not installed. |
