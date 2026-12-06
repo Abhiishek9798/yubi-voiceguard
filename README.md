@@ -167,7 +167,7 @@ To run the multi-worker concurrent HTTP and SQLite write-contention benchmark ag
 PYTHONPATH=src:. .venv/bin/python scripts/benchmark_concurrent.py
 ```
 
-To run the sustained rate-paced load test (`15 turns/s` avg and `76 turns/s` 5× peak + SQLite integrity verification):
+To run the sustained rate-paced load test (`15 turns/s` avg, `76 turns/s` 5× peak, and `152 turns/s` 10× spike + SQLite integrity verification):
 ```bash
 PYTHONPATH=src:. .venv/bin/python scripts/benchmark_sustained.py
 ```
@@ -182,7 +182,7 @@ For Python `3.12` and `python:3.12-slim` Docker CI checks, see [.github/workflow
 - **Deterministic rule scope:** Invariants rely on regexes, numeric extraction, and configurable phrase lists rather than semantic NLU embeddings, so paraphrased/slang threats or non-Indian currency formats may require new rules.
 - **WAL-enabled single-node SQLite storage:** Suitable for local/single-instance evaluation, not multi-writer distributed API pods.
 - **Synchronous turn evaluation:** Assumes full agent turn text is available pre-TTS; real-time token-by-token audio streaming is out of scope for this MVP.
-- **Local environment note:** `docker` is not installed on the development host; local tests ran on Python `3.14.7`, while `Dockerfile` targets `python:3.12-slim` with pinned `requirements.txt`.
+- **Local vs CI environment note:** `docker` is not installed on the local development host (which runs Python `3.14.7`), while GitHub Actions CI (`.github/workflows/ci.yml`) builds and verifies `python:3.12-slim` Docker images and runs the full suite on Python `3.12`.
 
 ### Production Scalability Assumptions
 - Replace SQLite with **PostgreSQL** (connection-pooled) and an append-only audit sink (e.g., Kafka/S3 WORM) for multi-replica horizontal scaling.

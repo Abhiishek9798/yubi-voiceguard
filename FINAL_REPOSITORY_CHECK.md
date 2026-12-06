@@ -1,9 +1,9 @@
 # Yubi VoiceGuard — Final GitHub Repository Consistency & Readiness Check
 
-**Audit Date:** 2026-12-06 14:14 IST  
+**Audit Date:** 2026-12-06 15:26 IST  
 **Repository:** `https://github.com/Abhiishek9798/yubi-voiceguard` (`main`)  
-**Verified Application Code Commit:** `ad460a3a58843be704f9c21ac096193ab9a9fd93`  
-**Live Branch Tip:** Run `git rev-parse HEAD` (includes CI workflow, sustained load script, defense guide, and reconciled docs after `ad460a3`).
+**Verified Application Code Commit:** `553a938bd64bd085b29916a10f824389080ad91e`  
+**Live Branch Tip:** Run `git rev-parse HEAD` (documentation-only sync commit immediately following `553a938`).
 
 ---
 
@@ -12,8 +12,8 @@
 | Area | Discrepancy Identified | Correction Applied |
 | --- | --- | --- |
 | **Test Count** | `README.md` (line 154) and `PROJECT_HANDOVER.md` (lines 292, 362, 377) cited **`34`** tests from an earlier build, while the actual test suite contains **`38`** tests (`test_gap_closure.py` added 4 tests). | Updated `README.md` and `PROJECT_HANDOVER.md` to **`38`** tests (`FINAL_AUDIT.md` and `SUBMISSION.md` both report `38/38`). |
-| **Word Count Consistency** | `FINAL_AUDIT.md` previously lagged behind `SUBMISSION.md` edits. | Reconciled `FINAL_AUDIT.md`, `PROJECT_HANDOVER.md`, and `FINAL_REPOSITORY_CHECK.md` to **`782` words** (`wc -w SUBMISSION.md`). |
-| **Commit SHA & History** | `PROJECT_HANDOVER.md` and `FINAL_AUDIT.md` previously cited stale SHA `c2ea928` or attributed the `ad460a3` update to `e52d2d8`. | Updated to reference verified codebase commit `ad460a3a58843be704f9c21ac096193ab9a9fd93` and `SUBMISSION.md` SHA update commit `80a39f406fa33a74a52f6987a3bb9ac64a96fde8` (earlier `e52d2d8` recorded the prior `e3e2cd0` target SHA). |
+| **Word Count Consistency** | `FINAL_AUDIT.md` previously lagged behind `SUBMISSION.md` edits. | Reconciled `FINAL_AUDIT.md`, `PROJECT_HANDOVER.md`, and `FINAL_REPOSITORY_CHECK.md` to **`779` words** (`wc -w SUBMISSION.md`). |
+| **Commit SHA & History** | Audit docs previously lagged behind newer code and hash-update commits. | Updated all audit docs and `SUBMISSION.md` to reference verified codebase commit `553a938bd64bd085b29916a10f824389080ad91e` cleanly via a single post-code documentation commit (`git rev-parse HEAD`). |
 | **README Accuracy** | `README.md` still described the pre-redesign 4-tab layout, used `<repo-url>`, and omitted `scripts/benchmark_concurrent.py` and WAL/PII hardening details. | Updated `README.md` with exact GitHub clone URL, redesigned Dark Enterprise SaaS 4-tab layout, `scripts/benchmark_concurrent.py`, and accurate SQLite WAL/PII behavior. |
 | **File Tree Completeness** | `PROJECT_HANDOVER.md` Section 3 omitted `.streamlit/config.toml`, `scripts/benchmark_concurrent.py`, `tests/test_gap_closure.py`, `FINAL_AUDIT.md`, and `FINAL_REPOSITORY_CHECK.md`. | Updated Section 3, Section 10, Section 11, and Section 12 of `PROJECT_HANDOVER.md`. |
 
@@ -23,8 +23,8 @@
 
 ## 2. Commit SHA Consistency Explained
 
-- **Target Code Commit (`ad460a3a58843be704f9c21ac096193ab9a9fd93`):** Contains the complete verified application (`src/voiceguard/*`, `app_ui.py`, `.streamlit/config.toml`, `Dockerfile`, `policies.json`, `scripts/*`, `tests/*`).
-- **Submission Hash Commit (`80a39f406fa33a74a52f6987a3bb9ac64a96fde8`):** Updates `SUBMISSION.md` (`Target Commit Hash`) to reference `ad460a3a58843be704f9c21ac096193ab9a9fd93` (whereas earlier `e52d2d8` only recorded the prior `e3e2cd0` target SHA). Because a Git SHA hashes the commit's tree, a file inside a commit cannot embed that same commit's SHA—hence `ad460a3` freezes the code, `80a39f4` freezes `SUBMISSION.md`, and subsequent documentation-only commits update audit docs without altering code.
+- **Target Code Commit (`553a938bd64bd085b29916a10f824389080ad91e`):** Contains the complete verified application and benchmark suite (`src/voiceguard/*`, `app_ui.py`, `.streamlit/config.toml`, `Dockerfile`, `policies.json`, `scripts/*`, `tests/*`).
+- **Submission & Doc-Sync Commit (`git rev-parse HEAD`):** Updates `SUBMISSION.md` (`Target Commit Hash` + measured benchmarks) and reconciles audit docs to reference `553a938bd64bd085b29916a10f824389080ad91e`. Because a Git SHA hashes the commit's tree, a file inside a commit cannot embed that same commit's SHA—hence `553a938` freezes the code and the immediately following documentation commit (`git rev-parse HEAD`) freezes `SUBMISSION.md` and the audit docs without altering code.
 
 ---
 
@@ -46,8 +46,8 @@ Please verify these identity fields in `SUBMISSION.md` (left untouched by this a
 
 ## 5. Documentation & Word-Count Check
 
-- **`SUBMISSION.md`:** Contains all 8 required Yubi sections (including Section 8 *AI Assistance Audit Log*), verified at **`782` words** (`< 800` limit).
-- **Benchmark Alignment:** Concurrent HTTP (`618.5 req/s` at 8 workers, `0%` errors), SQLite contention (`387.1 conv/s`), and duplicate race (`1 processed / 31 skipped`) figures in `SUBMISSION.md` match `scripts/benchmark_concurrent.py`. Note that single-process `scripts/benchmark.py` throughput varies slightly by host load (`14,543.7 turns/s` in isolated run vs `9,786.0 turns/s` during full `make evaluate`).
+- **`SUBMISSION.md`:** Contains all 8 required Yubi sections (including Section 8 *AI Assistance Audit Log*), kept below the `800`-word limit.
+- **Benchmark Alignment:** Concurrent HTTP (`739.1 req/s` at 8 workers, `0%` errors), SQLite contention (`337.1 conv/s`), single-process (`13,156.1 turns/s` engine, `366.2 req/s` `/verify/turn`, `260.2 conv/s` ingest), sustained load (`15/s`, `76/s` P99 `7.62 ms`, `152/s` 10× spike, `3,400/3,400` logs), and duplicate race (`1 processed / 31 skipped`) figures in `SUBMISSION.md` match actual executed measurements.
 
 ---
 
@@ -59,10 +59,10 @@ Please verify these identity fields in `SUBMISSION.md` (left untouched by this a
   - `scripts/evaluate_e2e.py`: Completed in `1.20s` (`Health Check ok`, `Batch Pass 1: 5 processed, 1 error`, `Batch Pass 2: 5 duplicates_skipped`, `Safety Scenarios: 13/13 (100.0%)`, `Audit Trail: 12 events`, `Streamlit AppTest: title='🛡️ Yubi VoiceGuard', metrics=9`)
   - `scripts/benchmark.py`: Engine `9,786.0 turns/s` (P50 `0.077 ms`, P99 `0.353 ms`); `POST /verify/turn` + SQLite `208.4 req/s` (P50 `4.495 ms`, P99 `11.533 ms`); `POST /conversations/ingest` + SQLite `147.4 conv/s` (P50 `6.536 ms`, P99 `9.758 ms`).
 - **`.gitignore` & Secrets:** `.venv/`, `*.db`, `.env`, `.pytest_cache/`, `__pycache__/`, `.agents/`, `.claude/` are ignored; no secrets present in tracked files.
-- **Docker, Python 3.12 & Sustained 100k Load Caveats (`PARTIAL`):** Local machine runs Python `3.14.7` and does not have `docker` installed, so `Dockerfile` (`python:3.12-slim`) and Python `3.12` runtime execution remain unexecuted locally; concurrent bursts ran (`scripts/benchmark_concurrent.py`), while a sustained 100,000-calls/day multi-hour soak test was not executed.
+- **Docker, Python 3.12 & Sustained 100k Load Notes:** Local machine runs Python `3.14.7` and does not have `docker` installed, while GitHub Actions CI (`47630201809` & `47631240677`) verified both `python-312-evaluate` and `docker-312-verify` (`python:3.12-slim`). Sustained load ran 50s across `15/s`, `76/s`, and `152/s` stages (`3,400` turn logs, `0%` errors); a multi-hour full-day soak test was not run.
 
 ---
 
 ## Final Readiness Status
 
-**READY FOR FINAL SUBMISSION** — `ad460a3a58843be704f9c21ac096193ab9a9fd93` holds the verified codebase, `SUBMISSION.md` (`< 800` words) references it accurately, `.github/workflows/ci.yml` targets Python `3.12` and `python:3.12-slim` Docker builds, and `scripts/benchmark_sustained.py` verifies sustained `15 turns/s` and `76 turns/s` rates with `0%` errors.
+**READY FOR FINAL SUBMISSION** — `553a938bd64bd085b29916a10f824389080ad91e` holds the verified codebase, `SUBMISSION.md` (`< 800` words) references it accurately, `.github/workflows/ci.yml` targets Python `3.12` and `python:3.12-slim` Docker builds, and `scripts/benchmark_sustained.py` verifies `15 turns/s`, `76 turns/s`, and `152 turns/s` sustained/spike rates with `0%` errors.

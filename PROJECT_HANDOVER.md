@@ -314,14 +314,16 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 
 ## 12. Performance Benchmarks and Actual Measurements
 
-1. **Single-Process Baseline (`make evaluate` → `scripts/benchmark.py`):**
-   - In-memory `VerificationEngine.verify_turn()` (`n=2,600`): `9,786.0 turns/s` | P50 `0.077 ms` | P95 `0.138 ms` | P99 `0.353 ms` (isolated run earlier reached `14,543.7 turns/s` | P99 `0.104 ms`).
-   - `POST /verify/turn` + SQLite (`TestClient`, `n=260`): `208.4 req/s` | P50 `4.495 ms` | P95 `5.612 ms` | P99 `11.533 ms`.
-   - `POST /conversations/ingest` + SQLite (`TestClient`, `n=100`): `147.4 conv/s` | P50 `6.536 ms` | P95 `8.627 ms` | P99 `9.758 ms`.
+1. **Single-Process Baseline (`scripts/benchmark.py`):**
+   - In-memory `VerificationEngine.verify_turn()` (`n=2,600`): `13,156.1 turns/s` | P50 `0.073 ms` | P95 `0.106 ms` | P99 `0.115 ms`.
+   - `POST /verify/turn` + SQLite (`TestClient`, `n=260`): `366.2 req/s` | P50 `2.477 ms` | P95 `3.076 ms` | P99 `4.273 ms`.
+   - `POST /conversations/ingest` + SQLite (`TestClient`, `n=100`): `260.2 conv/s` | P50 `3.749 ms` | P95 `4.619 ms` | P99 `5.000 ms`.
 2. **Concurrent HTTP & SQLite Write Contention (`scripts/benchmark_concurrent.py`, live `uvicorn`):**
-   - `POST /verify/turn` (`n=200`, `0%` errors): `1` worker `181.9 req/s` (P99 `12.94 ms`), `8` workers `618.5 req/s` (P99 `119.52 ms`), `16` workers `521.1 req/s` (P99 `251.65 ms`), `32` workers `522.0 req/s` (P99 `258.88 ms`).
-   - `POST /conversations/ingest` (`16` writers, `n=100` unique): `387.1 conv/s`, `0` errors, P99 `220.34 ms`.
+   - `POST /verify/turn` (`n=200`, `0%` errors): `1` worker `338.4 req/s` (P99 `5.352 ms`), `8` workers `739.1 req/s` (P99 `88.612 ms`), `16` workers `651.5 req/s` (P99 `196.403 ms`), `32` workers `486.9 req/s` (P99 `260.703 ms`).
+   - `POST /conversations/ingest` (`16` writers, `n=100` unique): `337.1 conv/s`, `0` errors, P99 `220.49 ms`.
    - `POST /conversations/ingest` duplicate race (`32` threads, same ID): `1 processed`, `31 duplicate_skipped`, `0` errors.
+3. **Sustained Rate-Paced Load (`scripts/benchmark_sustained.py`, 50s total):**
+   - `15/s` avg (`19.94s`, `n=300`): `15.04 req/s`, `0%` errors, P99 `17.77 ms`; `76/s` 5× peak (`20.00s`, `n=1,520`): `76.02 req/s`, `0%` errors, P99 `7.622 ms`; `152/s` 10× spike (`10.00s`, `n=1,520`): `152.01 req/s`, `0%` errors, P99 `104.851 ms`; DB `integrity=ok`, `3,400/3,400` logs, `0` PII leaks.
 
 ---
 
@@ -342,8 +344,8 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 
 ## 15. Latest Commit SHA and Uncommitted Changes
 
-- **Verified Codebase Commit:** `ad460a3a58843be704f9c21ac096193ab9a9fd93` (`Use portable Path lookup in tests/test_dashboard.py for CI/Docker`)
-- **`SUBMISSION.md` Hash Update Commit:** `80a39f406fa33a74a52f6987a3bb9ac64a96fde8` (`Update verified codebase SHA to ad460a3 across docs`; earlier `e52d2d8d2211a7ad991282b0c900b05fe8ad4590` recorded the prior `e3e2cd0` target SHA; use `git rev-parse HEAD` for the live branch tip after documentation commits)
+- **Verified Codebase Commit:** `553a938bd64bd085b29916a10f824389080ad91e` (`Optimize SQLite WAL single-transaction writes and extend sustained load benchmark`)
+- **Documentation & `SUBMISSION.md` Sync Commit:** Subsequent doc-only commit on `main` immediately following `553a938` (`git rev-parse HEAD` shows the live branch tip after pushing)
 - **Tracked vs Untracked:** Application code (`src/`, `tests/`, `app_ui.py`, `.streamlit/`, `Dockerfile`, `scripts/`, `SUBMISSION.md`) is committed on `main`; `VIT X Yubi Assignment  (1).pdf` remains untracked locally.
 
 ---
@@ -366,12 +368,12 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 | --- | --- | --- |
 | Selected Problem 4 implementation (Voice Agent Safety & Invariant Verification) | **COMPLETE** | 7 deterministic invariants, severity classification, non-downgrade guard, safe fallbacks |
 | Repository schema (`README.md`, `SUBMISSION.md`, `Dockerfile`, `src/`, `tests/`) | **COMPLETE** | Matches required directory layout |
-| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `782` words with candidate header & Section 8 AI Audit Log |
+| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `779` words with candidate header & Section 8 AI Audit Log |
 | Strict dependency pinning | **COMPLETE** | All 46 packages pinned (`==`) in `requirements.txt` |
 | One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified `7.437s` total (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
 | Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `38/38` passing in `1.84s` |
-| Docker container build/run execution on `python:3.12-slim` | **PARTIAL** | `Dockerfile` & `docker-compose.yml` written; unexecuted locally (`docker` not installed) |
-| 100,000 daily calls sustained multi-worker stress verification | **PARTIAL** | Concurrent HTTP benchmarks (`1`/`8`/`16`/`32` workers) measured; sustained multi-hour soak test not run |
+| Docker container build/run execution on `python:3.12-slim` | **COMPLETE (CI)** | Verified remotely via GitHub Actions `docker-312-verify` (`47630201809` & `47631240677`); `docker` not installed locally |
+| 100,000 daily calls sustained multi-worker stress verification | **PARTIAL** | Rate-paced (`15/s`, `76/s`, `152/s` for 50s = `3,400` turns) and concurrent HTTP benchmarks pass (`0%` errors); sustained multi-hour soak test not run |
 | Live telephony / STT / TTS audio pipeline integration | **NOT DONE** | Out of scope for text-transcript MVP |
 
 ---
