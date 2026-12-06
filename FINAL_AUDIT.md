@@ -28,7 +28,7 @@
 | **P5** | Redesigned Dark Enterprise dashboard & tests | **COMPLETE** | Configured `.streamlit/config.toml`, upgraded `app_ui.py` (4 live KPI cards, 4 ECharts charts, monitoring table with `ButtonColumn` dialog, color-coded simulator), passed `AppTest` + Agent API (`ready`, `20` actions, zero warnings). Visual pixel inspection in Chrome remains unverified locally (`DevToolsActivePort` not active). |
 | **P6** | Repo structure, README, Dockerfile, `.gitignore`, secrets | **COMPLETE** | Matches `src/` + `tests/` + `README.md` + `SUBMISSION.md` + `Dockerfile`; secret scan found `No secrets found`; `.gitignore` excludes `.venv/`, `*.db`, `.env`, `.agents/`, `.claude/`. |
 | **P6** | Docker build/run local verification | **PARTIAL** | `Dockerfile` & `docker-compose.yml` updated for `.streamlit/`, `src/`, `scripts/`, `policies.json`; unexecuted locally because `docker` is not installed. |
-| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `ad460a3a58843be704f9c21ac096193ab9a9fd93`; `SUBMISSION.md` references `ad460a3a58843be704f9c21ac096193ab9a9fd93` (committed in `e52d2d8d2211a7ad991282b0c900b05fe8ad4590`); use `git rev-parse HEAD` for the live `main` tip. |
+| **P6** | Final approved commit & `SUBMISSION.md` target SHA | **COMPLETE** | Verified codebase committed at `ad460a3a58843be704f9c21ac096193ab9a9fd93`; `SUBMISSION.md` references `ad460a3a58843be704f9c21ac096193ab9a9fd93` (updated in `80a39f406fa33a74a52f6987a3bb9ac64a96fde8`; earlier `e52d2d8` recorded the prior `e3e2cd0` target SHA); use `git rev-parse HEAD` for the live `main` tip. |
 
 ---
 
