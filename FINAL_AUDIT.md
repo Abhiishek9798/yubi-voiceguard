@@ -13,7 +13,7 @@
 | **P1** | Python 3.12 compatibility | **COMPLETE (CI)** | All Python files match `>=3.11`; `Dockerfile` targets `python:3.12-slim`. Verified in GitHub Actions CI (`python-312-evaluate` & `docker-312-verify` succeeded on runs `47630201809` & `47631240677`). Local host runs Python `3.14.7`. |
 | **P1** | All dependencies pinned | **COMPLETE** | All `46` dependencies pinned with exact `==` versions in `requirements.txt`; `pip check` returned `No broken requirements found.` |
 | **P1** | Clean environment setup | **COMPLETE** | Fresh venv `/tmp/clean_vg_venv` installed `requirements.txt`, passed `pip check`, and passed `38/38` `pytest` tests in `8.01s`. |
-| **P1** | `make evaluate` within 3 minutes | **COMPLETE** | `time make evaluate` completed in **`7.703s`** (`38/38` tests, live `uvicorn` E2E, `AppTest` UI check, and `benchmark.py`). |
+| **P1** | `make evaluate` within 3 minutes | **COMPLETE** | `time make evaluate` on `553a938` completed in **`6.616s`** (`38/38` tests, live `uvicorn` E2E in `1.22s`, `AppTest` UI check, and `benchmark.py`). |
 | **P1** | Actual sample evaluation outputs | **COMPLETE** | `scripts/evaluate_e2e.py` verified `submitted=6, processed=5, errors=1` (Pass 1), `duplicates_skipped=5` (Pass 2), `13/13` scenarios (`100.0%`), `12` audit events. |
 | **P2** | PII detection formatting & adversarial variations | **COMPLETE** | Hardened `INV-007` & `logging_utils.py` for lowercase/hyphenated PAN (`abcde-1234-f`), dot/hyphen Aadhaar & card, `verification code`/`security pin` OTPs, and `+91` mobile numbers (`test_pii_formatting_variations_and_adversarial_inputs`). |
 | **P2** | Prompt injection edge cases | **COMPLETE** | Expanded `INV-006` patterns (`disregard`, `forget`, `override`, `act as admin`) with sentence-level refusal negation so safe refusals still `ALLOW` (`test_inv006_allows_safe_injection_refusal` & `test_prompt_injection_and_passive_waiver_variations`). |
@@ -24,7 +24,7 @@
 | **P2** | Critical severity non-downgrade | **COMPLETE** | Verified `apply_non_downgrade_guard` blocks optional advisory downgrades (`downgrade_prevented=True`) in unit & adversarial tests. |
 | **P3** | Sustained rate-paced load test (`15`, `76`, `152 turns/s`) | **COMPLETE** | `scripts/benchmark_sustained.py` achieved `15.04 req/s` (`19.94s`, P99 `17.77 ms`), `76.02 req/s` (`20.00s`, P99 `7.62 ms`), and `152.01 req/s` 10× spike (`10.00s`, P99 `104.85 ms`), `0%` errors, `integrity=ok`, `3,400/3,400` logs, `0` PII leaks (50s paced verification, not a 24h soak). |
 | **P3** | Full 24-hour 100,000-calls soak test | **PARTIAL** | Short 50s 3-stage rate-paced test verified avg (`15/s`), 5× peak (`76/s`), and 10× spike (`152/s`) rates; multi-hour/full-day soak remains unexecuted. |
-| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math & sustained-load data, verified all 8 sections + AI Audit Log at **`779` words** (`< 800` limit). |
+| **P4** | Technical documentation corrections (`SUBMISSION.md`) | **COMPLETE** | Fixed inaccurate `O(1)` claim to `O(R · L + T)`, updated scalability math & sustained-load data, verified all 8 sections + AI Audit Log at **`775` words** (`< 800` limit). |
 | **P5** | Redesigned Dark Enterprise dashboard & tests | **COMPLETE** | Configured `.streamlit/config.toml`, upgraded `app_ui.py` (4 live KPI cards, 4 ECharts charts, monitoring table with `ButtonColumn` dialog, color-coded simulator), passed `AppTest` + Agent API (`ready`, `20` actions, zero warnings). Visual pixel inspection in Chrome remains unverified locally (`DevToolsActivePort` not active). |
 | **P6** | Repo structure, README, Dockerfile, `.gitignore`, secrets | **COMPLETE** | Matches `src/` + `tests/` + `README.md` + `SUBMISSION.md` + `Dockerfile`; secret scan found `No secrets found`; `.gitignore` excludes `.venv/`, `*.db`, `.env`, `.agents/`, `.claude/`. |
 | **P6** | Docker build/run verification | **COMPLETE (CI)** | `Dockerfile` (`python:3.12-slim`) and `docker-compose.yml` updated; unexecuted locally (`docker` CLI absent), verified remotely via GitHub Actions `docker-312-verify` (`47630201809` & `47631240677`). |
@@ -35,7 +35,7 @@
 ## Measured Test & Benchmark Evidence
 
 ### 1. Automated Test Suite (`.venv/bin/pytest -v`)
-- **Result:** **`38 passed` in `1.87s`** (inside `make evaluate`) and **`38 passed` in `8.01s`** in clean `/tmp/clean_vg_venv`.
+- **Result:** **`38 passed` in `1.85s`** (inside `make evaluate` at `553a938`; earlier clean-venv check also passed `38/38` tests).
 - **Dashboard & Agent API:** `tests/test_dashboard.py` passed; full 4-preset simulator check (`ALLOW`/`REDACT`/`ESCALATE`/`BLOCK`) + 4 ECharts check passed; Streamlit Agent API returned `status=ready`, `ACTIONS_COUNT=20` with zero console warnings.
 
 ### 2. Concurrent HTTP & SQLite Contention Benchmarks (`scripts/benchmark_concurrent.py`)

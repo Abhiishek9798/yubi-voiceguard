@@ -299,7 +299,7 @@ Defined in `src/voiceguard/db.py` (SQLite):
 
 Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 
-- **Result:** **`38 passed` in `1.84s`** (`0 failed`, 1 `StarletteDeprecationWarning` from `fastapi/testclient.py`).
+- **Result:** **`38 passed` in `1.85s`** (`0 failed`, 1 `StarletteDeprecationWarning` from `fastapi/testclient.py`).
 - **Breakdown by test module:**
   - `tests/test_api.py` (4 passed): session CRUD, turn verify & log persistence, `404` missing session, `422` missing session payload, inline block & log.
   - `tests/test_dashboard.py` (1 passed): headless `AppTest` with seeded sample data (`Stored Conversations = 5`), clicking `Verify Turn`, `Ingest Batch` (`5` duplicates skipped + `1` record error), and `Run Benchmark Suite` (`100.0%`).
@@ -315,9 +315,8 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 ## 12. Performance Benchmarks and Actual Measurements
 
 1. **Single-Process Baseline (`scripts/benchmark.py`):**
-   - In-memory `VerificationEngine.verify_turn()` (`n=2,600`): `13,156.1 turns/s` | P50 `0.073 ms` | P95 `0.106 ms` | P99 `0.115 ms`.
-   - `POST /verify/turn` + SQLite (`TestClient`, `n=260`): `366.2 req/s` | P50 `2.477 ms` | P95 `3.076 ms` | P99 `4.273 ms`.
-   - `POST /conversations/ingest` + SQLite (`TestClient`, `n=100`): `260.2 conv/s` | P50 `3.749 ms` | P95 `4.619 ms` | P99 `5.000 ms`.
+   - Standalone run: Engine `13,156.1 turns/s` (P50 `0.073 ms`, P99 `0.115 ms`), `POST /verify/turn` `366.2 req/s` (P50 `2.477 ms`, P99 `4.273 ms`), `POST /conversations/ingest` `260.2 conv/s` (P50 `3.749 ms`, P99 `5.000 ms`).
+   - Inside `time make evaluate` (`6.616s` total): Engine `12,471.8 turns/s` (P99 `0.139 ms`), `POST /verify/turn` `385.6 req/s` (P99 `3.469 ms`), `POST /conversations/ingest` `254.8 conv/s` (P99 `5.557 ms`).
 2. **Concurrent HTTP & SQLite Write Contention (`scripts/benchmark_concurrent.py`, live `uvicorn`):**
    - `POST /verify/turn` (`n=200`, `0%` errors): `1` worker `338.4 req/s` (P99 `5.352 ms`), `8` workers `739.1 req/s` (P99 `88.612 ms`), `16` workers `651.5 req/s` (P99 `196.403 ms`), `32` workers `486.9 req/s` (P99 `260.703 ms`).
    - `POST /conversations/ingest` (`16` writers, `n=100` unique): `337.1 conv/s`, `0` errors, P99 `220.49 ms`.
@@ -368,10 +367,10 @@ Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 | --- | --- | --- |
 | Selected Problem 4 implementation (Voice Agent Safety & Invariant Verification) | **COMPLETE** | 7 deterministic invariants, severity classification, non-downgrade guard, safe fallbacks |
 | Repository schema (`README.md`, `SUBMISSION.md`, `Dockerfile`, `src/`, `tests/`) | **COMPLETE** | Matches required directory layout |
-| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `779` words with candidate header & Section 8 AI Audit Log |
+| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `775` words with candidate header & Section 8 AI Audit Log |
 | Strict dependency pinning | **COMPLETE** | All 46 packages pinned (`==`) in `requirements.txt` |
-| One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified `7.437s` total (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
-| Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `38/38` passing in `1.84s` |
+| One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified `6.616s` total (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
+| Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `38/38` passing in `1.85s` |
 | Docker container build/run execution on `python:3.12-slim` | **COMPLETE (CI)** | Verified remotely via GitHub Actions `docker-312-verify` (`47630201809` & `47631240677`); `docker` not installed locally |
 | 100,000 daily calls sustained multi-worker stress verification | **PARTIAL** | Rate-paced (`15/s`, `76/s`, `152/s` for 50s = `3,400` turns) and concurrent HTTP benchmarks pass (`0%` errors); sustained multi-hour soak test not run |
 | Live telephony / STT / TTS audio pipeline integration | **NOT DONE** | Out of scope for text-transcript MVP |
