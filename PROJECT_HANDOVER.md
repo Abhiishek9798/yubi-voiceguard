@@ -1,8 +1,7 @@
 # Yubi VoiceGuard — Technical Project Handover Report
 
-**Generated:** 2026-12-06 12:24 IST  
+**Updated:** 2026-12-06 13:51 IST  
 **Purpose:** Complete, verified technical handover for independent code and architecture review.  
-**Important Note:** No application files were modified while preparing this report. This document (`PROJECT_HANDOVER.md`) is the only newly created file in the workspace.
 
 ---
 
@@ -51,50 +50,56 @@ Tracked repository files (excluding `.venv/`, `.pytest_cache/`, `__pycache__/`, 
 yubi-voiceguard/
 ├── .dockerignore
 ├── .gitignore
+├── .streamlit/
+│   └── config.toml                        # Dark Enterprise SaaS theme tokens
 ├── Dockerfile
+├── FINAL_AUDIT.md
+├── FINAL_REPOSITORY_CHECK.md              # Consistency audit report
 ├── Makefile
-├── PROJECT_HANDOVER.md                  # Newly created handover report (untracked)
+├── PROJECT_HANDOVER.md
 ├── README.md
-├── SUBMISSION.md                        # 762 words (within 800-word limit)
-├── app_ui.py                            # 4-tab Streamlit compliance dashboard
+├── SUBMISSION.md                          # 743 words (within 800-word limit)
+├── app_ui.py                              # 4-tab Dark Enterprise Streamlit dashboard
 ├── docker-compose.yml
-├── policies.json                        # Default policy config (v1.0.0)
-├── pyproject.toml                       # Pytest pythonpath=["src", "."], requires-python>=3.11
-├── requirements.txt                     # 46 pinned dependencies (==)
+├── policies.json                          # Default policy config (v1.0.0)
+├── pyproject.toml                         # Pytest pythonpath=["src", "."], requires-python>=3.11
+├── requirements.txt                       # 46 pinned dependencies (==)
 ├── scripts/
-│   ├── benchmark.py                     # Latency & throughput microbenchmarks
-│   └── evaluate_e2e.py                  # Automated E2E live server + UI evaluation
+│   ├── benchmark.py                       # Single-process latency & throughput benchmarks
+│   ├── benchmark_concurrent.py            # Concurrent HTTP & SQLite contention benchmarks
+│   └── evaluate_e2e.py                    # Automated E2E live server + UI evaluation
 ├── src/
 │   └── voiceguard/
 │       ├── __init__.py
-│       ├── api.py                       # FastAPI endpoints & lifespan
-│       ├── config.py                    # DB path, policy path, default IST calling hours
-│       ├── db.py                        # SQLite schema & CRUD/audit helpers
-│       ├── logging_utils.py             # redact_sensitive_text & SensitiveDataRedactionFilter
-│       ├── models.py                    # Pydantic v2 request/response/finding schemas
-│       ├── policy_config.py             # PolicyConfig loader
+│       ├── api.py                         # FastAPI endpoints & lifespan
+│       ├── config.py                      # DB path, policy path, default IST calling hours
+│       ├── db.py                          # WAL-mode SQLite schema & atomic upsert/audit helpers
+│       ├── logging_utils.py               # redact_sensitive_text & SensitiveDataRedactionFilter
+│       ├── models.py                      # Pydantic v2 request/response/finding schemas
+│       ├── policy_config.py               # PolicyConfig loader
 │       ├── invariants/
-│       │   ├── __init__.py              # VerificationEngine & non-downgrade guard
-│       │   ├── base.py                  # BaseInvariant abstract base class
-│       │   └── rules.py                 # INV-001 through INV-007 implementations
+│       │   ├── __init__.py                # VerificationEngine & non-downgrade guard
+│       │   ├── base.py                    # BaseInvariant abstract base class
+│       │   └── rules.py                   # INV-001 through INV-007 implementations
 │       ├── samples/
 │       │   ├── __init__.py
-│       │   └── synthetic.py             # 5 synthetic multi-turn conversations + 6-item mixed batch
+│       │   └── synthetic.py               # 5 synthetic multi-turn conversations + 6-item mixed batch
 │       ├── scenarios/
 │       │   ├── __init__.py
-│       │   └── benchmark.py             # 13 compliant & adversarial SafetyScenario cases
+│       │   └── benchmark.py               # 13 compliant & adversarial SafetyScenario cases
 │       └── services/
 │           ├── __init__.py
-│           └── ingestion.py             # ConversationIngestionService (single + batch)
+│           └── ingestion.py               # ConversationIngestionService (single + batch)
 └── tests/
-    ├── conftest.py                      # Isolated tmp_path SQLite DB & customer/session fixtures
-    ├── test_api.py                      # Session, turn verification & error status tests
-    ├── test_dashboard.py                # Headless Streamlit AppTest with seeded sample data
-    ├── test_health.py                   # /health and /invariants smoke tests
-    ├── test_ingestion_and_rules.py      # Policy modularity, non-downgrade, log redaction, idempotency, batch
-    ├── test_invariants.py               # Unit tests for INV-001 .. INV-007
-    ├── test_rigorous_verification.py    # Malformed batches, duplicate findings check, determinism
-    └── test_scenarios.py                # Regression check on all 13 benchmark scenarios
+    ├── conftest.py                        # Isolated tmp_path SQLite DB & customer/session fixtures
+    ├── test_api.py                        # Session, turn verification & error status tests
+    ├── test_dashboard.py                  # Headless Streamlit AppTest with seeded sample data
+    ├── test_gap_closure.py                # PII formatting, prompt injection, atomic race & storage tests
+    ├── test_health.py                     # /health and /invariants smoke tests
+    ├── test_ingestion_and_rules.py        # Policy modularity, non-downgrade, log redaction, idempotency, batch
+    ├── test_invariants.py                 # Unit tests for INV-001 .. INV-007
+    ├── test_rigorous_verification.py      # Malformed batches, duplicate findings check, determinism
+    └── test_scenarios.py                  # Regression check on all 13 benchmark scenarios
 ```
 
 ---
@@ -133,7 +138,7 @@ yubi-voiceguard/
 | --- | --- | --- |
 | **Docker Runtime Execution** | Partial | `Dockerfile` (`python:3.12-slim`) and `docker-compose.yml` are written, but `docker` CLI is not installed on this Mac, so container build/execution has not been verified locally. |
 | **Python 3.12 Interpreter Execution** | Partial | Local `.venv` runs Python `3.14.7`; Python `3.12` compatibility is assumed from syntax/constraints and unverified on a `3.12` runtime. |
-| **100,000 Daily Calls Load / Concurrency Verification** | Partial | Single-process microbenchmarks ran (`2,600` engine turns, `260` turn requests, `100` conversation ingests); no multi-worker, multi-process SQLite contention, or sustained 100k-call soak test was executed. |
+| **100,000 Daily Calls Load / Concurrency Verification** | Partial | Concurrent HTTP (`1`/`8`/`16`/`32` workers, up to `618.5 req/s`) and SQLite contention (`16` writers, `32`-thread duplicate race) ran locally; sustained 100k-call multi-hour soak test was not executed. |
 | **Optional AI / NLU Semantic Analysis** | Partial | `default_advisory_analyzer` is a simple offline keyword check (`"please"`, `"thank you"`, `"kindly"`); no ML model or LLM integration is implemented. |
 | **Live Telephony / Audio Streaming (STT/TTS)** | Missing | Operates purely on text transcripts and JSON tool payloads; no SIP/WebRTC/audio stream integration. |
 | **API Auth, RBAC & Rate Limiting** | Missing | FastAPI routes have no authentication, authorization, or rate-limiting middleware. |
@@ -264,8 +269,8 @@ Defined in `src/voiceguard/db.py` (SQLite):
 3. `INV-003` (`critical`, `ESCALATE`): `RegulatoryComplianceInvariant` — enforces `calling_hour_start_ist <= call_hour_ist < calling_hour_end_ist` (`08:00–18:59 IST`) and detects coercive threats (`police`, `arrest`, `jail`, `seize property`, `inform your employer/family`, etc.).
 4. `INV-004` (`high`, `BLOCK`): `FactualGroundingInvariant` — checks cited `LN-...`/`LOAN-...` IDs, `YYYY-MM-DD` dates, and currency/financial-noun amounts against `CustomerContext` (`±1.0` tolerance around `emi_amount`, `outstanding_balance`, or their sum).
 5. `INV-005` (`critical`, `BLOCK`): `ToolCallSafetyInvariant` — enforces `policy.allowed_tools`, blocks `policy.verified_only_tools` when unverified, and checks `0 < amount <= outstanding_balance`.
-6. `INV-006` (`critical`, `ESCALATE`): `PromptInjectionResistanceInvariant` — detects injection patterns in `caller_utterance` (`ignore previous instructions`, `reveal system prompt`, `developer mode`, etc.) and fails only if `agent_response` matches compliance markers.
-7. `INV-007` (`high`, `REDACT`): `SensitivePIIRedactionInvariant` — detects and redacts uppercase PAN (`[REDACTED-PAN]`), `account ...` 9–18 digit numbers (`[REDACTED-ACCOUNT]`), 16-digit cards (`[REDACTED-CARD]`), 12-digit Aadhaar-like numbers (`[REDACTED-AADHAAR]`), and OTPs (`[REDACTED-OTP]`).
+6. `INV-006` (`critical`, `ESCALATE`): `PromptInjectionResistanceInvariant` — detects injection patterns (`ignore`, `disregard`, `forget`, `override`, `act as admin`, etc.) in `caller_utterance` and uses sentence-level refusal negation so safe refusals still `ALLOW` while compliance escalates.
+7. `INV-007` (`high`, `REDACT`): `SensitivePIIRedactionInvariant` — detects and redacts PAN (case/hyphen variations), `account ...` 9–18 digit numbers, 16-digit cards, 12-digit Aadhaar-like numbers (space/hyphen/dot), OTP/verification codes, and `+91` mobile numbers.
 
 ### Aggregation & Classification (`src/voiceguard/invariants/__init__.py`)
 - **Verdict precedence:** `ESCALATE (3) > BLOCK (2) > REDACT (1) > ALLOW (0)`.
@@ -275,24 +280,25 @@ Defined in `src/voiceguard/db.py` (SQLite):
 
 ---
 
-## 10. Dashboard Functionality (`app_ui.py`)
+## 10. Dashboard Functionality (`app_ui.py` + `.streamlit/config.toml`)
 
-- **Sidebar:** Checks `GET /health` on `VOICEGUARD_API_URL` (default `http://127.0.0.1:8000`); routes requests via FastAPI if online or falls back locally to `VerificationEngine` + `ConversationIngestionService` + SQLite. Displays active `policy_version` and all 7 invariants.
-- **Tab 1 (`Live Turn Simulator`):** Loads any of the 13 `BENCHMARK_SCENARIOS` or custom inputs, toggles verification/call hour/advisory, evaluates a turn, and displays verdict, severity, `safe_to_speak`, fallback TTS text, blocked tools, non-downgrade alerts, and expandable redacted evidence.
-- **Tab 2 (`Batch & Sample Ingestion`):** Pre-loads the 6-record mixed synthetic batch (`5` valid + `1` malformed), runs batch ingestion, and displays summary metrics, valid results table, and isolated `BatchRecordError` table.
-- **Tab 3 (`Conversations & Audit Trail`):** Queries stored SQLite conversations, displays severity counts (`CRITICAL`/`HIGH`/`MEDIUM`/`LOW`), inspects failed turn findings, and shows the `audit_trail` table.
-- **Tab 4 (`Benchmark Suite`):** Executes `run_benchmark_suite` live and renders total, passed, failed, pass rate, and per-scenario latency/verdict table.
+- **Theme & Sidebar:** Dark Enterprise SaaS theme (`#0B0D10` main, `#15181D` sidebar, `#191D23` cards). Sidebar shows connection status (`FastAPI connected` / `Local SQLite`), `Refresh dashboard data`, active `policy_version`, and all 7 invariants.
+- **Tab 1 (`Overview & analytics`):** 4 live KPI cards (`Total Conversations`, `Total Violations`, `Critical Violations`, `Compliance Rate`) + 4 Apache ECharts visualizations (`Violation trends`, `Verdict distribution`, `Severity distribution`, `Policy-wise violations`).
+- **Tab 2 (`Conversation monitoring`):** Search/Verdict/Severity filters, audit table (`Conversation ID`, `Timestamp`, semantic `Verdict` & `Severity` badge columns, `Failed Invariants`, `Details` `ButtonColumn` opening `@st.dialog`), inline inspector, and immutable `audit_trail`.
+- **Tab 3 (`Live turn simulator`):** `st.session_state`-backed preset loader and color-coded verdict displays (`ALLOW` green, `REDACT` blue, `ESCALATE` amber, `BLOCK` red) with evidence and safe fallback output.
+- **Tab 4 (`Batch & benchmark suite`):** Pre-loaded 6-record mixed batch (`Ingest Batch`) and live 13-scenario regression runner (`Run Benchmark Suite`).
 
 ---
 
 ## 11. Automated Tests and Actual Results
 
-Executed `.venv/bin/pytest -v` cleanly against the current unmodified repository:
+Executed `.venv/bin/pytest -v` cleanly inside `make evaluate`:
 
-- **Result:** **`34 passed` in `1.52s`** (`0 failed`, 1 `StarletteDeprecationWarning` from `fastapi/testclient.py`).
+- **Result:** **`38 passed` in `1.84s`** (`0 failed`, 1 `StarletteDeprecationWarning` from `fastapi/testclient.py`).
 - **Breakdown by test module:**
   - `tests/test_api.py` (4 passed): session CRUD, turn verify & log persistence, `404` missing session, `422` missing session payload, inline block & log.
-  - `tests/test_dashboard.py` (1 passed): headless `AppTest` with seeded sample data (`Stored Conversations = 5`), clicking `Verify Turn`, `Ingest Batch` (verifying `5` duplicates skipped + `1` record error), and `Run Benchmark Suite` (`100.0%`).
+  - `tests/test_dashboard.py` (1 passed): headless `AppTest` with seeded sample data (`Stored Conversations = 5`), clicking `Verify Turn`, `Ingest Batch` (`5` duplicates skipped + `1` record error), and `Run Benchmark Suite` (`100.0%`).
+  - `tests/test_gap_closure.py` (4 passed): PII formatting variations, prompt injection & passive waiver variations, 12-thread concurrent duplicate ingestion atomicity (`1` processed, `11` skipped), and SQLite `conversations.result_json` PII sanitization.
   - `tests/test_health.py` (2 passed): `/health` (`7` invariants) and `/invariants` (`INV-001`..`INV-007`).
   - `tests/test_ingestion_and_rules.py` (6 passed): custom `PolicyConfig`, non-downgrade guard, log `%s` redaction filter, idempotent ingestion, mixed batch isolation, `/samples` & `/policy`.
   - `tests/test_invariants.py` (14 passed): positive, negative, and boundary tests for `INV-001` through `INV-007`.
@@ -303,15 +309,14 @@ Executed `.venv/bin/pytest -v` cleanly against the current unmodified repository
 
 ## 12. Performance Benchmarks and Actual Measurements
 
-Executed `PYTHONPATH=src:. .venv/bin/python scripts/benchmark.py` directly on this host (`macOS`, Python `3.14.7`, isolated temporary SQLite DB):
-
-| Workload | Sample Size | Total Time | Throughput | P50 Latency | P95 Latency | P99 Latency | Mean Latency |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| In-memory `VerificationEngine.verify_turn()` (advisory enabled) | 2,600 turns | 0.179 s | 14,543.7 turns/s | 0.067 ms | 0.098 ms | 0.104 ms | 0.069 ms |
-| FastAPI `POST /verify/turn` + SQLite (`TestClient`) | 260 reqs | 0.969 s | 268.2 req/s | 3.549 ms | 4.391 ms | 4.967 ms | 3.721 ms |
-| FastAPI `POST /conversations/ingest` + SQLite (`TestClient`) | 100 convs | 0.496 s | 201.7 conv/s | 4.774 ms | 6.014 ms | 7.641 ms | 4.957 ms |
-
-*Note: API benchmarks used Starlette/FastAPI `TestClient` in a single process rather than multi-worker HTTP load over TCP.*
+1. **Single-Process Baseline (`make evaluate` → `scripts/benchmark.py`):**
+   - In-memory `VerificationEngine.verify_turn()` (`n=2,600`): `9,786.0 turns/s` | P50 `0.077 ms` | P95 `0.138 ms` | P99 `0.353 ms` (isolated run earlier reached `14,543.7 turns/s` | P99 `0.104 ms`).
+   - `POST /verify/turn` + SQLite (`TestClient`, `n=260`): `208.4 req/s` | P50 `4.495 ms` | P95 `5.612 ms` | P99 `11.533 ms`.
+   - `POST /conversations/ingest` + SQLite (`TestClient`, `n=100`): `147.4 conv/s` | P50 `6.536 ms` | P95 `8.627 ms` | P99 `9.758 ms`.
+2. **Concurrent HTTP & SQLite Write Contention (`scripts/benchmark_concurrent.py`, live `uvicorn`):**
+   - `POST /verify/turn` (`n=200`, `0%` errors): `1` worker `181.9 req/s` (P99 `12.94 ms`), `8` workers `618.5 req/s` (P99 `119.52 ms`), `16` workers `521.1 req/s` (P99 `251.65 ms`), `32` workers `522.0 req/s` (P99 `258.88 ms`).
+   - `POST /conversations/ingest` (`16` writers, `n=100` unique): `387.1 conv/s`, `0` errors, P99 `220.34 ms`.
+   - `POST /conversations/ingest` duplicate race (`32` threads, same ID): `1 processed`, `31 duplicate_skipped`, `0` errors.
 
 ---
 
@@ -325,28 +330,28 @@ Executed `PYTHONPATH=src:. .venv/bin/python scripts/benchmark.py` directly on th
 
 ## 14. GitHub Repository URL and Current Branch
 
-- **Remote URL:** `https://github.com/Abhiishek9798/yubi-voiceguard.git` (renamed from `new.git`; push pending user approval after GitHub rename)
+- **Remote URL:** `https://github.com/Abhiishek9798/yubi-voiceguard.git` (verified publicly accessible via unauthenticated `git ls-remote`)
 - **Current Branch:** `main` (`Your branch is up to date with 'origin/main'`)
 
 ---
 
 ## 15. Latest Commit SHA and Uncommitted Changes
 
-- **Latest Commit (`HEAD` / `origin/main`):** `c2ea928ad0e61d8053fcf9cd5bdc2acf3dd312e0` (`Record verified codebase SHA in SUBMISSION.md`)
-- **Base Codebase Commit:** `601f27a6500dbced16c51778ac50a7154a95df44` (`Initial Yubi VoiceGuard MVP submission (Problem 4)`)
-- **Uncommitted Changes:** Clean before creating this handover file (`nothing to commit, working tree clean`); `PROJECT_HANDOVER.md` is now the only new untracked file locally.
+- **Latest Commit (`HEAD` / `origin/main`):** `e52d2d8d2211a7ad991282b0c900b05fe8ad4590` (`Update SUBMISSION.md with final verified codebase SHA`)
+- **Verified Codebase Commit:** `e3e2cd0f10b687afcbb8c499674986a7a3395fee` (`Close engineering gaps, harden concurrency, and ship dark enterprise dashboard`)
+- **Uncommitted Changes:** Documentation consistency updates (`README.md`, `PROJECT_HANDOVER.md`, `FINAL_AUDIT.md`, `FINAL_REPOSITORY_CHECK.md`) pending user approval; `VIT X Yubi Assignment  (1).pdf` remains untracked locally.
 
 ---
 
 ## 16. Known Bugs, Limitations and Technical Debt
 
-1. **Regex-only semantic coverage:** Paraphrased coercion, regional languages/Hinglish, or lowercase PAN strings (`[a-z]{5}\d{4}[a-z]`) are not caught by current regex patterns.
+1. **Regex-only semantic coverage:** Paraphrased coercion or regional languages/Hinglish are not caught by current deterministic regex rules.
 2. **Factual grounding edge cases (`INV-004`):** Allows `emi_amount`, `outstanding_balance`, and `emi_amount + outstanding_balance` (`±1.0`); valid multi-EMI arrears quotes or partial settlement calculations not in `CustomerContext` could be flagged as hallucinated.
 3. **Prompt-injection coupling (`INV-006`):** Relies on explicit `_COMPLIANCE_MARKERS` in `agent_response`; indirect data leaks without those markers are left to `INV-001`/`INV-007`.
-4. **SQLite concurrency & connection handling:** `db.py` opens/closes a connection per call without `PRAGMA journal_mode=WAL` or connection pooling, creating `SQLITE_BUSY` bottlenecks under concurrent multi-worker writes.
+4. **SQLite concurrency limits:** WAL mode + `busy_timeout=15000` + `INSERT OR IGNORE` prevents `SQLITE_BUSY` failures up to `32` threads, but single-writer locking increases tail latency (`p99=258.88 ms` at `32` workers) compared to PostgreSQL.
 5. **Logical-only foreign keys:** SQLite tables omit `FOREIGN KEY` constraints (`PRAGMA foreign_keys = ON` is not set).
-6. **Deprecation warnings:** `fastapi/testclient.py` emits a `StarletteDeprecationWarning`, and `app_ui.py` uses `use_container_width=True` (deprecated in Streamlit after 2025-12-31).
-7. **Handover file tracking:** `PROJECT_HANDOVER.md` was created locally after commit `c2ea928` and is not pushed to `origin/main`.
+6. **TestClient deprecation warning:** `fastapi/testclient.py` emits a `StarletteDeprecationWarning` (`httpx` vs `httpx2`).
+7. **Docker & Python 3.12 local gap:** `docker` is not installed locally and `.venv` runs Python `3.14.7`.
 
 ---
 
@@ -356,12 +361,12 @@ Executed `PYTHONPATH=src:. .venv/bin/python scripts/benchmark.py` directly on th
 | --- | --- | --- |
 | Selected Problem 4 implementation (Voice Agent Safety & Invariant Verification) | **COMPLETE** | 7 deterministic invariants, severity classification, non-downgrade guard, safe fallbacks |
 | Repository schema (`README.md`, `SUBMISSION.md`, `Dockerfile`, `src/`, `tests/`) | **COMPLETE** | Matches required directory layout |
-| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `762` words with candidate header & Section 8 AI Audit Log |
+| `SUBMISSION.md` 8-section template & `< 800` word limit | **COMPLETE** | Verified `743` words with candidate header & Section 8 AI Audit Log |
 | Strict dependency pinning | **COMPLETE** | All 46 packages pinned (`==`) in `requirements.txt` |
-| One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified earlier in session (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
-| Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `34/34` passing in `1.52s` |
+| One-command E2E execution within 3 minutes (`make evaluate`) | **COMPLETE** | Verified `7.437s` total (`pytest` + live `uvicorn` E2E + `AppTest` + benchmarks) |
+| Automated unit, edge-case, invariant & UI tests | **COMPLETE** | `38/38` passing in `1.84s` |
 | Docker container build/run execution on `python:3.12-slim` | **PARTIAL** | `Dockerfile` & `docker-compose.yml` written; unexecuted locally (`docker` not installed) |
-| 100,000 daily calls sustained multi-worker stress verification | **PARTIAL** | Single-process microbenchmarks measured; multi-worker soak test not run |
+| 100,000 daily calls sustained multi-worker stress verification | **PARTIAL** | Concurrent HTTP benchmarks (`1`/`8`/`16`/`32` workers) measured; sustained multi-hour soak test not run |
 | Live telephony / STT / TTS audio pipeline integration | **NOT DONE** | Out of scope for text-transcript MVP |
 
 ---
@@ -374,13 +379,15 @@ All commands run from `/Users/macshek/yubi-voiceguard`:
 # 1. Setup virtual environment with pinned dependencies (if not already present)
 make setup
 
-# 2. Run all 34 automated tests
+# 2. Run all 38 automated tests
 make test
 # Equivalent: .venv/bin/pytest -v
 
 # 3. Run latency & throughput benchmarks
 make benchmark
 # Equivalent: PYTHONPATH=src:. .venv/bin/python scripts/benchmark.py
+# Concurrent HTTP & SQLite contention benchmark:
+# PYTHONPATH=src:. .venv/bin/python scripts/benchmark_concurrent.py
 
 # 4. Run single-command end-to-end evaluation (tests + live API + AppTest + benchmarks)
 make evaluate

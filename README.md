@@ -34,11 +34,11 @@ flowchart TD
   - `INV-004` (`high`): Grounds cited loan IDs, dates, EMI, and balances against ground-truth `CustomerContext`.
   - `INV-005` (`critical`): Enforces tool allowlist, verification preconditions, and bounded numeric arguments.
   - `INV-006` (`critical`): Detects prompt-injection attempts and escalates if the agent complies.
-  - `INV-007` (`high`): Redacts raw PAN, bank account, 16-digit card, Aadhaar-like numbers, and OTPs prior to TTS.
+  - `INV-007` (`high`): Redacts raw PAN (case/hyphen variations), bank account, 16-digit card, Aadhaar-like numbers, OTPs/codes, and `+91` mobile numbers prior to TTS.
 - **Severity Classification & Critical Non-Downgrade Guard:** Classifies turns and conversations (`critical`, `high`, `medium`, `low`); optional offline advisory tone checks can never downgrade a `critical` violation.
-- **Idempotent Conversation Ingestion & Batch Isolation:** Duplicate `conversation_id` submissions return `duplicate_skipped` without duplicating `conversations` or `conversation_findings` rows; malformed batch records return structured per-record errors without losing valid records.
-- **PII-Redacted Audit Trail & Logs:** Masks PAN, Aadhaar, card, bank account, phone, and OTP values across Python logs, audit events, and stored evidence snippets.
-- **Realistic Synthetic Samples & Compliance UI:** Includes 5 multi-turn synthetic financial conversations plus a 6-record mixed batch (`5` valid + `1` malformed) and a 4-tab Streamlit dashboard.
+- **Idempotent Conversation Ingestion & Batch Isolation:** Duplicate `conversation_id` submissions return `duplicate_skipped` without duplicating `conversations` or `conversation_findings` rows (protected by SQLite WAL mode and atomic `INSERT OR IGNORE`); malformed batch records return structured per-record errors without losing valid records.
+- **PII-Redacted Audit Trail & Logs:** Masks PAN, Aadhaar, card, bank account, phone, and OTP values across Python logs, audit events, and stored `conversations` / `verification_logs` / `conversation_findings`.
+- **Realistic Synthetic Samples & Dark Enterprise Compliance UI:** Includes 5 multi-turn synthetic financial conversations plus a 6-record mixed batch (`5` valid + `1` malformed) and a 4-tab Streamlit dark-theme dashboard (`.streamlit/config.toml`).
 
 ### Technology Stack (Pinned in `requirements.txt`)
 - **Language:** Python 3.12 target (`python:3.12-slim` in `Dockerfile`; verified locally on Python 3.14.7)
@@ -52,7 +52,7 @@ flowchart TD
 ## Installation
 
 ```bash
-git clone <repo-url> yubi-voiceguard
+git clone https://github.com/Abhiishek9798/yubi-voiceguard.git
 cd yubi-voiceguard
 make setup
 ```
@@ -138,10 +138,10 @@ In a second terminal (while `make run-api` is running, or standalone with automa
 make run-ui
 ```
 Open `http://localhost:8501` to access:
-1. **Live Turn Simulator** — interactive pre-TTS and tool-call testing
-2. **Batch & Sample Ingestion** — one-click execution of the 6-record mixed sample batch
-3. **Conversations & Audit Trail** — persisted verdicts, policy versions, redacted evidence, and audit events
-4. **Benchmark Suite** — live execution of all 13 compliant and adversarial test scenarios
+1. **Overview & analytics** — 4 KPI cards and 4 Apache ECharts charts computed from live SQLite/API data
+2. **Conversation monitoring** — filterable audit table with semantic badges, `Details` dialog inspection, and immutable `audit_trail`
+3. **Live turn simulator** — color-coded `ALLOW`/`REDACT`/`ESCALATE`/`BLOCK` evaluation with evidence and safe fallback output
+4. **Batch & benchmark suite** — one-click 6-record mixed batch ingestion and 13-scenario live regression runner
 
 ---
 
@@ -151,7 +151,7 @@ Open `http://localhost:8501` to access:
 ```bash
 make test
 ```
-Runs 34 unit, API, invariant, dashboard (`AppTest`), and edge-case tests in `tests/`.
+Runs 38 unit, API, invariant, dashboard (`AppTest`), concurrency, and edge-case tests in `tests/`.
 
 ### Performance Benchmarks
 ```bash
@@ -162,13 +162,18 @@ Executes `scripts/benchmark.py` against an isolated temporary SQLite DB and repo
 - `POST /verify/turn` with SQLite persistence (260 turns)
 - `POST /conversations/ingest` with SQLite persistence (100 multi-turn conversations)
 
+To run the multi-worker concurrent HTTP and SQLite write-contention benchmark against live `uvicorn`:
+```bash
+PYTHONPATH=src:. .venv/bin/python scripts/benchmark_concurrent.py
+```
+
 ---
 
 ## Limitations & Production Scalability Assumptions
 
 ### Current MVP Limitations
 - **Deterministic rule scope:** Invariants rely on regexes, numeric extraction, and configurable phrase lists rather than semantic NLU embeddings, so paraphrased/slang threats or non-Indian currency formats may require new rules.
-- **Single-node SQLite storage:** Suitable for local/single-instance evaluation, not multi-writer distributed API pods.
+- **WAL-enabled single-node SQLite storage:** Suitable for local/single-instance evaluation, not multi-writer distributed API pods.
 - **Synchronous turn evaluation:** Assumes full agent turn text is available pre-TTS; real-time token-by-token audio streaming is out of scope for this MVP.
 - **Local environment note:** `docker` is not installed on the development host; local tests ran on Python `3.14.7`, while `Dockerfile` targets `python:3.12-slim` with pinned `requirements.txt`.
 
